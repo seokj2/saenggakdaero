@@ -1,0 +1,151 @@
+-- 생각대로 데이터베이스
+-- Supabase 대시보드 > SQL Editor 에 이 파일 내용을 통째로 붙여넣고 Run 하세요.
+
+-- 1. 프로필 (회원 1명당 1줄)
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  handle text unique not null check (handle ~ '^[a-z0-9_]{3,24}$' and handle not in ('saenggakdaero', 'admin', 'official', 'support', 'help', 'login', 'upload')),
+  name text not null default '',
+  bio text not null default '' check (char_length(bio) <= 80),
+  skill text not null default '' check (char_length(skill) <= 40),
+  insta text not null default '' check (insta ~ '^[A-Za-z0-9._]{0,30}$'),
+  is_admin boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+-- 2. 레시피 (프롬프트 레시피 + 스킬 소개)
+create table if not exists public.recipes (
+  id text primary key default substr(md5(random()::text), 1, 8),
+  author uuid not null references public.profiles(id) on delete cascade,
+  kind text not null default 'recipe' check (kind in ('recipe', 'skill')),
+  title text not null check (char_length(title) between 1 and 60),
+  prompt text not null default '' check (char_length(prompt) <= 4000),
+  category text not null default '사진',
+  ai text[] not null default '{gpt}',
+  needs_photo boolean not null default false,
+  first_is_original boolean not null default false,
+  skill_id text,
+  ref_link text check (ref_link is null or ref_link ~ '^https://'),
+  medias jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists recipes_author_idx on public.recipes(author);
+create index if not exists recipes_skill_idx on public.recipes(skill_id);
+
+-- 3. 따라 해봤어요 (다른 사람이 올린 결과물)
+create table if not exists public.tries (
+  id bigserial primary key,
+  recipe_id text not null,
+  author uuid not null references public.profiles(id) on delete cascade,
+  media jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists tries_recipe_idx on public.tries(recipe_id);
+
+-- 4. 댓글
+create table if not exists public.comments (
+  id bigserial primary key,
+  recipe_id text not null,
+  author uuid not null references public.profiles(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 300),
+  created_at timestamptz not null default now()
+);
+create index if not exists comments_recipe_idx on public.comments(recipe_id);
+
+-- 5. 팔로우 (팔로우 대상은 회원 handle 또는 공식 계정 handle)
+create table if not exists public.follows (
+  follower uuid not null references public.profiles(id) on delete cascade,
+  target text not null,
+  created_at timestamptz not null default now(),
+  primary key (follower, target)
+);
+
+-- 6. 크리에이터용 숫자 (본 사람, 프롬프트 연 사람)
+create table if not exists public.recipe_events (
+  id bigserial primary key,
+  recipe_id text not null,
+  kind text not null check (kind in ('view', 'open')),
+  visitor text not null check (char_length(visitor) between 8 and 64),
+  source text not null default '' check (char_length(source) <= 40),
+  created_at timestamptz not null default now(),
+  unique (recipe_id, kind, visitor)
+);
+
+-- 7. 스킬 별 수 (크론이 매일 채움) 와 하루 기록
+create table if not exists public.skill_stars (
+  repo text primary key,
+  stars integer not null,
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.skill_stars_daily (
+  repo text not null,
+  day date not null,
+  stars integer not null,
+  primary key (repo, day)
+);
+
+-- 8. 사이트 설정 (도구 로고, 사이트 추천 링크 등, 운영자만 수정)
+create table if not exists public.site_settings (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb
+);
+
+-- 운영자인지 확인하는 함수
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select is_admin from public.profiles where id = auth.uid()), false)
+$$;
+
+-- 보안 규칙 (Row Level Security)
+alter table public.profiles enable row level security;
+alter table public.recipes enable row level security;
+alter table public.tries enable row level security;
+alter table public.comments enable row level security;
+alter table public.follows enable row level security;
+alter table public.recipe_events enable row level security;
+alter table public.skill_stars enable row level security;
+alter table public.skill_stars_daily enable row level security;
+alter table public.site_settings enable row level security;
+
+-- 누구나 읽기
+create policy "profiles read" on public.profiles for select using (true);
+create policy "recipes read" on public.recipes for select using (true);
+create policy "tries read" on public.tries for select using (true);
+create policy "comments read" on public.comments for select using (true);
+create policy "follows read" on public.follows for select using (true);
+create policy "stars read" on public.skill_stars for select using (true);
+create policy "stars daily read" on public.skill_stars_daily for select using (true);
+create policy "settings read" on public.site_settings for select using (true);
+
+-- 내 것만 쓰기 (is_admin 은 본인이 못 바꿈)
+create policy "profiles insert own" on public.profiles for insert with check (id = auth.uid() and is_admin = false);
+create policy "profiles update own" on public.profiles for update using (id = auth.uid())
+  with check (id = auth.uid() and is_admin = (select p.is_admin from public.profiles p where p.id = auth.uid()));
+create policy "recipes write own" on public.recipes for all using (author = auth.uid()) with check (author = auth.uid());
+create policy "tries write own" on public.tries for all using (author = auth.uid()) with check (author = auth.uid());
+create policy "comments write own" on public.comments for all using (author = auth.uid()) with check (author = auth.uid());
+create policy "follows write own" on public.follows for all using (follower = auth.uid()) with check (follower = auth.uid());
+create policy "settings admin" on public.site_settings for all using (public.is_admin()) with check (public.is_admin());
+
+-- 숫자 기록: 아무나 남길 수 있고, 읽기는 레시피 주인(공식 레시피는 운영자)만
+create policy "events insert" on public.recipe_events for insert with check (true);
+create policy "events read owner" on public.recipe_events for select using (
+  exists (select 1 from public.recipes r where r.id = recipe_id and r.author = auth.uid())
+  or (public.is_admin() and not exists (select 1 from public.recipes r where r.id = recipe_id))
+);
+
+-- 결과물 파일 저장소 (공개 읽기, 회원은 자기 폴더에만 올리기, 운영자는 logos 폴더)
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('media', 'media', true, 33554432)
+on conflict (id) do nothing;
+
+create policy "media read" on storage.objects for select using (bucket_id = 'media');
+create policy "media upload own" on storage.objects for insert to authenticated with check (
+  bucket_id = 'media' and (
+    (storage.foldername(name))[1] = auth.uid()::text
+    or ((storage.foldername(name))[1] = 'logos' and public.is_admin())
+  )
+);
+create policy "media delete own" on storage.objects for delete to authenticated using (
+  bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text
+);

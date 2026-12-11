@@ -1,0 +1,130 @@
+import seed from '@/data/seed.json';
+
+export type Media = { src: string; video: boolean; poster?: string };
+export type Fill = [string, string, string];
+export type Step = [string, string];
+export type Prep = [string, string, [string, string][]];
+
+export type Recipe = {
+  id: string;
+  title: string;
+  category: string;
+  kind: 'recipe' | 'skill';
+  author: string; // handle
+  authorId?: string; // 회원 레시피만
+  medias: Media[];
+  prompt: string;
+  ai: string[];
+  needsPhoto: boolean;
+  firstIsOriginal: boolean;
+  skills: string[];
+  refLink?: string;
+  isNew?: boolean;
+  createdAt: number;
+  official: boolean;
+  // 공식 레시피 전용
+  prep?: Prep[];
+  fill?: Fill[];
+  base?: string;
+  stitle?: string;
+  fnote?: string;
+  steps?: Step[];
+  sopen?: number;
+  sgpt?: number;
+  p2?: string;
+  example?: string;
+};
+
+export type Skill = {
+  id: string;
+  r: string;
+  ko: string;
+  about?: string;
+  use?: string[];
+  need?: string;
+  cmd?: string;
+  g?: number;
+  st: number;
+  sk: [string, string][];
+  cat: string;
+  kw: string;
+};
+
+export type Tool = { id: string; n: string; j: string; w: string; pay: string; s: string; first: string };
+export type Creator = { handle: string; name: string; skill: string; bio: string; insta?: string; id?: string };
+
+type SeedRecipe = {
+  id: string; t: string; c: string; author: string; medias?: Media[]; p?: string; ai?: string[]; photo?: boolean;
+  skills?: string[]; new?: number; prep?: Prep[]; fill?: Fill[]; base?: string; stitle?: string; fnote?: string;
+  steps?: Step[]; sopen?: number; sgpt?: number; p2?: string; in?: string;
+};
+
+export const SKILLS: Skill[] = seed.skills as unknown as Skill[];
+export const TOOLS: Tool[] = seed.tools as Tool[];
+export const CREATORS: Creator[] = seed.creators as Creator[];
+
+export const OFFICIAL: Recipe[] = (seed.recipes as unknown as SeedRecipe[]).map((r, i) => ({
+  id: r.id,
+  title: r.t,
+  category: r.c,
+  kind: 'recipe',
+  author: r.author,
+  medias: r.medias || [],
+  prompt: r.p || '',
+  ai: r.ai && r.ai.length ? r.ai : ['gpt', 'claude'],
+  needsPhoto: !!r.photo,
+  firstIsOriginal: false,
+  skills: r.skills || [],
+  isNew: false,
+  createdAt: 1765500000000 - i * 1000,
+  official: true,
+  prep: r.prep,
+  fill: r.fill,
+  base: r.base,
+  stitle: r.stitle,
+  fnote: r.fnote,
+  steps: r.steps,
+  sopen: r.sopen,
+  sgpt: r.sgpt,
+  p2: r.p2,
+  example: r.in,
+}));
+
+export const CATS = ['전체', '사진', '영상', '자동화', '스킬 소개'];
+export const SKILL_CATS = ['전체', '영상·이미지', '디자인', '마케팅·SNS', '글쓰기·문서', '공부·연구', '일·창업·취업', '개발', '스킬 모음집'];
+export const AI_NAMES: Record<string, string> = { gpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', higgsfield: 'Higgsfield' };
+
+export const claudeUrl = (p: string) => 'https://claude.ai/new?q=' + encodeURIComponent(p);
+export const gptUrl = (p: string) => 'https://chatgpt.com/?q=' + encodeURIComponent(p);
+
+export const tryPrompt = (r: Skill, t: string) => `GitHub에 있는 "${r.r}" 스킬을 이 대화에서 바로 써보고 싶어. 설치는 하지 말고, https://github.com/${r.r} 에서 SKILL.md 파일을 찾아 읽은 다음 그 지침대로 아래 일을 해줘.
+
+할 일: ${t}
+
+SKILL.md를 못 읽으면 그렇다고 먼저 말하고, 저장소 설명을 보고 최대한 비슷하게 해줘. 애매한 건 시작 전에 한 번만 물어봐.`;
+
+export const DEFAULT_TRY = '이 스킬로 뭘 할 수 있는지, 예시 하나를 직접 만들어서 보여줘';
+
+export function installCmd(r: Skill, skill: string) {
+  return r.cmd || `npx skills add ${r.r} --skill ${skill}`;
+}
+
+export const fmtStars = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n));
+
+// 한국어 키워드로 스킬 찾기 (무료, Claude 안 씀)
+export function findSkills(q: string, stars: Record<string, number>) {
+  const raw = q.trim().replace(/\s/g, '');
+  const cat = SKILL_CATS.find((c) => c !== '전체' && (raw === c.replace(/\s/g, '') || c.split('·').includes(raw)));
+  const st = (r: Skill) => stars[r.r] ?? r.st;
+  if (cat) return SKILLS.filter((s) => s.cat === cat).sort((a, b) => st(b) - st(a)).slice(0, 3);
+  const stop = /(을|를|이|가|은|는|에|에서|으로|로|하고|하기|하는|싶어|싶다|해줘|만들기|만들고|만들어|좀|내|나|요)$/;
+  const w = q.toLowerCase().replace(/[^\w가-힣\s]/g, ' ').split(/\s+/)
+    .map((t) => (t.length > 2 ? t.replace(stop, '') : t)).filter((t) => t.length > 1);
+  if (!w.length) return [];
+  return SKILLS.map((k) => {
+    const kw = k.kw.toLowerCase().split(' ');
+    const txt = (k.r + ' ' + k.ko + ' ' + k.sk.map((s) => s.join(' ')).join(' ')).toLowerCase();
+    const sc = w.reduce((a, t) => a + (kw.some((x) => x === t || x.includes(t) || (t.includes(x) && x.length > 1)) ? 2 : txt.includes(t) ? 1 : 0), 0);
+    return { k, sc };
+  }).filter((o) => o.sc).sort((a, b) => b.sc - a.sc || st(b.k) - st(a.k)).slice(0, 3).map((o) => o.k);
+}

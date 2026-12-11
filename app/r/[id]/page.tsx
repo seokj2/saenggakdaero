@@ -1,0 +1,101 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { getRecipe, profileNames, settings } from '@/lib/db';
+import { serverClient } from '@/lib/supabase';
+import { SKILLS, type Media } from '@/lib/seed';
+import { Avatar } from '@/components/Avatar';
+import { AiButtons, Carousel, Comments, DeleteRecipe, FillSteps, FollowButton, OwnerStats, TryUpload, Viewed } from '@/components/RecipeParts';
+
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const x = await getRecipe((await params).id);
+  if (!x) return { title: '생각대로' };
+  const img = x.medias.find((m) => !m.video)?.src || x.medias[0]?.poster;
+  return { title: x.title + ' · 생각대로', openGraph: { title: x.title, images: img ? [img] : undefined } };
+}
+
+const isHiggs = (u: string) => /higgsfield/.test(u);
+
+export default async function RecipePage({ params }: { params: Promise<{ id: string }> }) {
+  const x = await getRecipe((await params).id);
+  if (!x) notFound();
+  const [names, st] = await Promise.all([profileNames([x.author]), settings()]);
+  const sb = await serverClient();
+  let tries: { m: Media; by: string; name: string }[] = [];
+  if (sb) {
+    const { data } = await sb.from('tries').select('media, profiles(handle,name)').eq('recipe_id', x.id).order('created_at', { ascending: false }).limit(30);
+    tries = ((data || []) as unknown as { media: Media; profiles: { handle: string; name: string } | null }[])
+      .filter((t) => t.media && /^https:\/\//.test(t.media.src))
+      .map((t) => ({ m: t.media, by: t.profiles?.handle || '', name: t.profiles?.name || '회원' }));
+  }
+  const higgsRef = x.refLink && isHiggs(x.refLink) ? x.refLink : st.refs.higgsfield;
+  const name = names[x.author] || x.author;
+  const skills = x.skills.map((id) => SKILLS.find((s) => s.id === id)).filter(Boolean);
+  return (
+    <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
+      <div className="col"><section className="mod dt"><div className="b">
+        <Viewed rid={x.id} />
+        <div className="crumb"><Link href="/">홈</Link> › <Link href="/">레시피</Link> › {x.title}</div>
+        <div className="post">
+          <div className="ph">
+            <Link className="who" href={'/u/' + x.author}><Avatar k={x.author} name={name} /><b>{name}</b></Link>
+            <FollowButton target={x.author} />
+          </div>
+          <Carousel medias={x.medias} firstIsOriginal={x.firstIsOriginal} tries={tries} />
+          <h1>{x.title}</h1>
+          <OwnerStats rid={x.id} authorId={x.authorId} official={x.official} tries={tries.length} />
+          {skills.map((s) => <Link key={s!.id} className="skchip" href={'/skills/' + s!.id}>쓰는 스킬 · {s!.r.split('/')[1]}</Link>)}
+
+          {x.prep && (
+            <>
+              <h3>먼저 준비해 주세요</h3>
+              {x.prep.map((m, i) => (
+                <div className="gs" key={i}>
+                  <div className="gh"><span className="no mono">{i + 1}</span>{m[0]}</div>
+                  <div className="gb">{m[1]}<div className="lk" style={m[1] ? undefined : { marginTop: 0 }}>
+                    {m[2].map(([u, l]) => {
+                      const ref = isHiggs(u) && st.refs.higgsfield;
+                      return <a key={u} href={ref || u} target="_blank" rel={ref ? 'noopener sponsored' : 'noopener'}>{l} ↗{ref && <span className="badge-ref">추천 링크 포함</span>}</a>;
+                    })}
+                  </div></div>
+                </div>
+              ))}
+            </>
+          )}
+
+          {x.fill ? (
+            <>
+              <FillSteps x={x} />
+              {x.fnote && <p className="note" dangerouslySetInnerHTML={{ __html: x.fnote }} />}
+            </>
+          ) : x.p2 ? (
+            <>
+              <h3>순서대로 보내세요</h3>
+              <div className="gs"><div className="gh"><span className="no mono">1</span>기획 프롬프트 보내기</div>
+                <div className="gb"><AiButtons p={x.prompt} ai={x.ai} rid={x.id} />
+                  <details className="pd"><summary>프롬프트 보기</summary><pre className="p">{x.prompt}</pre></details></div></div>
+              <div className="gs"><div className="gh"><span className="no mono">2</span>질문에 답하고 스토리보드가 나오면</div>
+                <div className="gb"><pre className="p">{x.p2}</pre><AiButtons p={x.p2} ai={[]} rid={x.id} /></div></div>
+            </>
+          ) : (
+            <>
+              <div style={{ marginTop: 12 }}><AiButtons p={x.prompt} ai={x.ai} rid={x.id} higgsRef={higgsRef} /></div>
+              {x.needsPhoto && <p className="note">열리면 사진만 첨부해서 보내세요.</p>}
+              <details className="pd"><summary>프롬프트 보기</summary><pre className="p">{x.prompt}</pre>
+                {x.example && <><b style={{ fontSize: 13 }}>예시 입력</b><pre className="p">{x.example}</pre></>}</details>
+            </>
+          )}
+          {x.refLink && !isHiggs(x.refLink) && (
+            <p style={{ marginTop: 12 }}><a href={x.refLink} target="_blank" rel="noopener sponsored">만든 사람이 쓴 도구 열기 ↗</a><span className="badge-ref">추천 링크 포함</span></p>
+          )}
+
+          <TryUpload rid={x.id} count={tries.length} />
+          <Comments rid={x.id} />
+          <DeleteRecipe rid={x.id} authorId={x.authorId} />
+        </div>
+      </div></section></div>
+    </div>
+  );
+}

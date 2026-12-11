@@ -1,0 +1,48 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Avatar } from '@/components/Avatar';
+import Thumb from '@/components/Thumb';
+import ProfileEdit from '@/components/ProfileEdit';
+import { FollowButton } from '@/components/RecipeParts';
+import { allRecipes, counts, getProfile } from '@/lib/db';
+
+export const dynamic = 'force-dynamic';
+
+export default async function ProfilePage({ params }: { params: Promise<{ handle: string }> }) {
+  const { handle } = await params;
+  const p = await getProfile(handle);
+  if (!p) notFound();
+  const [list, c] = await Promise.all([allRecipes(), counts()]);
+  const rs = list.filter((x) => x.author === handle);
+  const tries = rs.reduce((a, x) => a + (c.tries[x.id] || 0), 0);
+  return (
+    <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
+      <div className="col"><section className="mod dt"><div className="b">
+        <div className="crumb"><Link href="/">홈</Link> › <Link href="/creators">크리에이터</Link> › {p.name}</div>
+        <div className="prof">
+          <div className="phd">
+            <Avatar k={handle} name={p.name} big />
+            <div>
+              <h1>{p.name}</h1>
+              <div className="handle">@{handle}</div>
+              <div className="stats"><span><b>{rs.length}</b> 레시피</span><span><b>{c.followers[handle] || 0}</b> 팔로워</span><span><b>{tries}</b> 따라 해본 결과</span></div>
+            </div>
+          </div>
+          {p.bio && <p style={{ margin: '12px 0 0' }}>{p.bio}</p>}
+          {p.skill && <p className="note">잘하는 것 · {p.skill}</p>}
+          <div className="acts" style={{ marginTop: 12 }}>
+            <FollowButton target={handle} />
+            {p.insta && <>
+              <a className="btn" href={'https://ig.me/m/' + p.insta} target="_blank" rel="noopener">인스타 DM으로 의뢰하기</a>
+              <a href={'https://www.instagram.com/' + p.insta + '/'} target="_blank" rel="noopener" style={{ alignSelf: 'center' }}>@{p.insta} ↗</a>
+            </>}
+          </div>
+          <ProfileEdit id={p.id} name={p.name} bio={p.bio} skill={p.skill} insta={p.insta || ''} />
+          <div className="thumbs" style={{ marginTop: 16 }}>
+            {rs.length ? rs.map((x) => <Thumb key={x.id} x={x} />) : <p style={{ margin: 0 }}>아직 올린 레시피가 없어요.</p>}
+          </div>
+        </div>
+      </div></section></div>
+    </div>
+  );
+}

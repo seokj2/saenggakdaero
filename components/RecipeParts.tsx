@@ -1,0 +1,230 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { browserClient } from '@/lib/supabase';
+import { claudeUrl, gptUrl, type Media, type Recipe } from '@/lib/seed';
+import { track, useMe } from '@/lib/useMe';
+import { Avatar } from './Avatar';
+
+const copyText = (t: string) => navigator.clipboard?.writeText(t).catch(() => {});
+
+export function AiButtons({ p, ai, rid, higgsRef }: { p: string; ai: string[]; rid: string; higgsRef?: string }) {
+  const [msg, setMsg] = useState('');
+  const open = () => track(rid, 'open');
+  const say = (t: string) => { setMsg(t); setTimeout(() => setMsg(''), 2500); };
+  return (
+    <>
+      <div className="acts">
+        {ai.includes('gpt') && <a className="btn" href={gptUrl(p)} target="_blank" rel="noopener" onClick={open}>ChatGPT에서 열기</a>}
+        {ai.includes('claude') && (
+          <a className="btn" href={claudeUrl(p)} target="_blank" rel="noopener" onClick={() => { open(); copyText(p); say('Claude가 열려요. 입력창이 비어 있으면 붙여넣기만 하세요'); }}>Claude에서 열기</a>
+        )}
+        {ai.includes('gemini') && (
+          <a className="btn" href="https://gemini.google.com/app" target="_blank" rel="noopener" onClick={() => { open(); copyText(p); say('복사했어요. Gemini에 붙여넣으세요'); }}>복사하고 Gemini 열기</a>
+        )}
+        {ai.includes('higgsfield') && (
+          <a className="btn" href={higgsRef || 'https://higgsfield.ai'} target="_blank" rel="noopener sponsored" onClick={() => { open(); copyText(p); say('복사했어요. Higgsfield에 붙여넣으세요'); }}>
+            복사하고 Higgsfield 열기{higgsRef && <span className="badge-ref">추천 링크 포함</span>}
+          </a>
+        )}
+        <button type="button" onClick={() => { open(); copyText(p); say('복사했어요'); }}>복사</button>
+      </div>
+      {msg && <p className="note ok">{msg}</p>}
+    </>
+  );
+}
+
+export function Carousel({ medias, firstIsOriginal, tries }: { medias: Media[]; firstIsOriginal: boolean; tries: { m: Media; by: string; name: string }[] }) {
+  const slides = [
+    ...medias.map((m, i) => ({ m, cap: firstIsOriginal && medias.length > 1 ? (i === 0 ? '원본' : '결과') : '', by: '', name: '' })),
+    ...tries.map((t) => ({ m: t.m, cap: '', by: t.by, name: t.name })),
+  ];
+  const tr = useRef<HTMLDivElement>(null);
+  const [i, setI] = useState(0);
+  if (!slides.length) return null;
+  const go = (k: number) => { const el = tr.current; if (!el) return; const n = Math.max(0, Math.min(slides.length - 1, k)); el.scrollTo({ left: n * el.clientWidth, behavior: 'smooth' }); };
+  return (
+    <div>
+      <div className="car">
+        <div className="track" ref={tr} tabIndex={0} onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+          onKeyDown={(e) => { if (e.key === 'ArrowRight') go(i + 1); if (e.key === 'ArrowLeft') go(i - 1); }}>
+          {slides.map((s, k) => (
+            <div className="slide" key={k}>
+              {s.m.video ? <video src={s.m.src} poster={s.m.poster} controls playsInline preload="metadata" />
+                // eslint-disable-next-line @next/next/no-img-element
+                : <img src={s.m.src} alt="" loading="lazy" />}
+              {s.cap && <span className="cap">{s.cap}</span>}
+              {s.by && <Link className="cap" href={'/u/' + s.by} style={{ pointerEvents: 'auto' }}>{s.name} 님 결과</Link>}
+            </div>
+          ))}
+        </div>
+        {slides.length > 1 && <>
+          <button className="nav prev" aria-label="이전" onClick={() => go(i - 1)}>‹</button>
+          <button className="nav next" aria-label="다음" onClick={() => go(i + 1)}>›</button>
+          <span className="cnt">{i + 1}/{slides.length}</span>
+        </>}
+      </div>
+      {slides.length > 1 && <div className="dots">{slides.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</div>}
+    </div>
+  );
+}
+
+export function FillSteps({ x }: { x: Recipe }) {
+  const [v, setV] = useState<Record<string, string>>({});
+  const texts = useMemo(() => (x.steps || []).map((st) =>
+    (x.base || '') + st[1].replace(/\{(\w+)\}/g, (_, k) => (v[k]?.trim() || (x.fill || []).find((f) => f[0] === k)?.[2] || ''))), [v, x]);
+  return (
+    <>
+      <h3>빈칸만 내 상황에 맞게 바꾸세요</h3>
+      <div className="fill">
+        {(x.fill || []).map((f) => (
+          <span key={f[0]} style={{ display: 'contents' }}>
+            <label htmlFor={'f-' + f[0]}>{f[1]}</label>
+            <input id={'f-' + f[0]} maxLength={80} placeholder={f[2]} onChange={(e) => setV({ ...v, [f[0]]: e.target.value })} />
+          </span>
+        ))}
+      </div>
+      <h3>{x.stitle || '순서대로 보내세요'}</h3>
+      {(x.steps || []).map((st, i) => (
+        <div className="gs" key={i}>
+          <div className="gh"><span className="no mono">{i + 1}</span>{st[0]}</div>
+          <div className="gb">
+            <pre className="p">{texts[i]}</pre>
+            <AiButtons p={texts[i]} ai={[...(x.sgpt ? ['gpt'] : []), ...(x.sopen ? ['claude'] : [])]} rid={x.id} />
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function Viewed({ rid }: { rid: string }) {
+  useEffect(() => { track(rid, 'view'); }, [rid]);
+  return null;
+}
+
+export function OwnerStats({ rid, authorId, official, tries }: { rid: string; authorId?: string; official: boolean; tries: number }) {
+  const me = useMe();
+  const [n, setN] = useState<{ v: number; o: number } | null>(null);
+  const mine = !!me && (official ? me.isAdmin : me.id === authorId);
+  useEffect(() => {
+    if (!mine) return;
+    const sb = browserClient();
+    if (!sb) return;
+    Promise.all(['view', 'open'].map((k) => sb.from('recipe_events').select('id', { count: 'exact', head: true }).eq('recipe_id', rid).eq('kind', k)))
+      .then(([a, b]) => setN({ v: a.count || 0, o: b.count || 0 }));
+  }, [mine, rid]);
+  if (!mine || !n) return null;
+  return <div className="stats rst"><span><b>{n.v}</b> 본 사람</span><span><b>{n.o}</b> 프롬프트 연 사람</span><span><b>{tries}</b> 따라 한 결과</span></div>;
+}
+
+export function FollowButton({ target }: { target: string }) {
+  const me = useMe();
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!me) return;
+    browserClient()?.from('follows').select('target').eq('follower', me.id).eq('target', target).maybeSingle().then(({ data }) => setOn(!!data));
+  }, [me, target]);
+  if (me && me.handle === target) return null;
+  return (
+    <button className="fol" aria-pressed={!!on} onClick={async () => {
+      if (!me) { location.href = '/login?next=' + encodeURIComponent(location.pathname); return; }
+      const sb = browserClient(); if (!sb) return;
+      if (on) { await sb.from('follows').delete().eq('follower', me.id).eq('target', target); setOn(false); }
+      else { await sb.from('follows').insert({ follower: me.id, target }); setOn(true); }
+    }}>{on ? '팔로잉' : '팔로우'}</button>
+  );
+}
+
+type C = { id: number; body: string; created_at: string; profiles: { handle: string; name: string } | null; author: string };
+const ago = (t: string) => { const d = (Date.now() - Date.parse(t)) / 1000; if (d < 60) return '방금'; if (d < 3600) return Math.floor(d / 60) + '분 전'; if (d < 86400) return Math.floor(d / 3600) + '시간 전'; if (d < 604800) return Math.floor(d / 86400) + '일 전'; const D = new Date(t); return `${D.getMonth() + 1}월 ${D.getDate()}일`; };
+
+export function Comments({ rid }: { rid: string }) {
+  const me = useMe();
+  const [list, setList] = useState<C[]>([]);
+  const [t, setT] = useState('');
+  const [err, setErr] = useState('');
+  const load = () => browserClient()?.from('comments').select('id,body,created_at,author,profiles(handle,name)').eq('recipe_id', rid).order('created_at')
+    .then(({ data }) => setList((data as unknown as C[]) || []));
+  useEffect(() => { load(); }, [rid]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <>
+      <h3>댓글 <span className="mono" style={{ color: 'var(--rk)' }}>{list.length}</span></h3>
+      {list.length ? list.map((c) => (
+        <div className="cm" key={c.id}>
+          <Link href={'/u/' + (c.profiles?.handle || '')}><Avatar k={c.profiles?.handle || ''} name={c.profiles?.name || '?'} /></Link>
+          <div>
+            <Link className="cn" href={'/u/' + (c.profiles?.handle || '')}>{c.profiles?.name || '회원'}</Link> <span className="ct">{ago(c.created_at)}</span>
+            {me && me.id === c.author && <button className="cdel" onClick={async () => { await browserClient()?.from('comments').delete().eq('id', c.id); load(); }}>삭제</button>}
+            <p>{c.body}</p>
+          </div>
+        </div>
+      )) : <p className="note" style={{ margin: '0 0 8px' }}>첫 댓글을 남겨보세요.</p>}
+      <form className="cmf" onSubmit={async (e) => {
+        e.preventDefault();
+        if (!t.trim()) return;
+        if (!me || !me.handle) { location.href = '/login?next=' + encodeURIComponent(location.pathname); return; }
+        const { error } = await browserClient()!.from('comments').insert({ recipe_id: rid, author: me.id, body: t.trim().slice(0, 300) });
+        if (error) setErr('댓글을 올리지 못했어요. 다시 시도해 주세요.'); else { setT(''); setErr(''); load(); }
+      }}>
+        <label htmlFor="cmt" style={{ position: 'absolute', left: -9999 }}>댓글</label>
+        <input id="cmt" value={t} onChange={(e) => setT(e.target.value)} maxLength={300} placeholder="댓글 달기" autoComplete="off" />
+        <button type="submit" className="btn">등록</button>
+      </form>
+      {err && <p className="note err">{err}</p>}
+    </>
+  );
+}
+
+export async function uploadFile(uid: string, f: File) {
+  const sb = browserClient();
+  if (!sb) throw new Error('no db');
+  const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5);
+  const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await sb.storage.from('media').upload(path, f, { contentType: f.type, upsert: false });
+  if (error) throw error;
+  return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+}
+
+export const MEDIA_OK = /^(image\/(png|jpeg|webp|gif)|video\/(mp4|webm))$/;
+
+export function TryUpload({ rid, count }: { rid: string; count: number }) {
+  const me = useMe();
+  const [msg, setMsg] = useState('');
+  return (
+    <>
+      <h3>따라 해봤어요 <span className="mono" style={{ color: 'var(--rk)' }}>{count}</span></h3>
+      <label className="btn" style={{ cursor: 'pointer' }}>
+        <input type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" onChange={async (e) => {
+          const f = e.target.files?.[0]; e.target.value = '';
+          if (!f) return;
+          if (!me || !me.handle) { location.href = '/login?next=' + encodeURIComponent(location.pathname); return; }
+          if (!MEDIA_OK.test(f.type)) { setMsg('사진이나 영상만 올릴 수 있어요.'); return; }
+          if (f.size > 32 * 1024 * 1024) { setMsg('32MB 이하로 올려주세요.'); return; }
+          try {
+            setMsg('올리는 중…');
+            const src = await uploadFile(me.id, f);
+            await browserClient()!.from('tries').insert({ recipe_id: rid, author: me.id, media: { src, video: f.type.startsWith('video') } });
+            setMsg('올렸어요! 새로고침하면 맨 위 결과물에 같이 보여요.');
+          } catch { setMsg('올리지 못했어요. 다시 시도해 주세요.'); }
+        }} />
+        내 결과 올리기
+      </label> <span className="note">{msg}</span>
+    </>
+  );
+}
+
+export function DeleteRecipe({ rid, authorId }: { rid: string; authorId?: string }) {
+  const me = useMe();
+  const [ask, setAsk] = useState(false);
+  if (!me || !authorId || me.id !== authorId) return null;
+  return (
+    <div className="acts" style={{ marginTop: 18 }}>
+      <button onClick={async () => {
+        if (!ask) { setAsk(true); return; }
+        await browserClient()?.from('recipes').delete().eq('id', rid);
+        location.href = '/u/' + me.handle;
+      }}>{ask ? '정말 지울까요?' : '이 레시피 지우기'}</button>
+    </div>
+  );
+}
