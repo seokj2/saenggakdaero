@@ -3,7 +3,7 @@ import { SITE } from '@/lib/site';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { browserClient } from '@/lib/supabase';
-import { Mark } from '@/components/Mark';
+import { Wordmark } from '@/components/Wordmark';
 import Link from 'next/link';
 
 export function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
@@ -19,7 +19,7 @@ export function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
   return (
     <div className="loginpg">
       <section className="mod dt"><div className="b">
-        <span className="lmark"><Mark size={64} /></span>
+        <span className="lmark"><Wordmark height={32} /></span>
         <h1>{mode === 'login' ? '로그인' : '회원가입'}</h1>
         <div className="oauth">
           <button className="kakao" onClick={() => go('kakao')}>{mode === 'login' ? '카카오로 로그인' : '카카오로 가입하기'}</button>
