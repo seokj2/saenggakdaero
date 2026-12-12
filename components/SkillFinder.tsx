@@ -1,4 +1,5 @@
 'use client';
+import { Mark } from './Mark';
 import Link from 'next/link';
 import { useState } from 'react';
 import { findSkills, fmtStars, type Skill } from '@/lib/seed';
@@ -14,7 +15,7 @@ export default function SkillFinder({ stars }: { stars: Record<string, number> }
         <form id="skf" onSubmit={(e) => { e.preventDefault(); if (q.trim()) setRes(findSkills(q, stars)); }}>
           <label htmlFor="skq" style={{ position: 'absolute', left: -9999 }}>하고 싶은 작업</label>
           <input id="skq" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} placeholder="하고 싶은 작업을 적어주세요" />
-          <button type="submit" className="btn">추천받기</button>
+          <button type="submit" className="btn ddk"><Mark size={18} bare mono />딸깍</button>
         </form>
         <p className="note" style={{ margin: '6px 0 0' }}>예: 유튜브 대본, 발표자료, 로고, 디자인</p>
         {res && (

@@ -13,8 +13,8 @@ function Search() {
   return (
     <form id="sf" onSubmit={(e) => { e.preventDefault(); router.push(q.trim() ? '/?q=' + encodeURIComponent(q.trim()) : '/'); }}>
       <label htmlFor="q" style={{ position: 'absolute', left: -9999 }}>검색</label>
-      <input id="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="레시피, 스킬, 사람을 검색하세요" />
-      <button type="submit">검색</button>
+      <input id="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+      <button type="submit" aria-label="검색" title="검색"><Mark size={26} bare /></button>
     </form>
   );
 }
