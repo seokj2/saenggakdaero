@@ -418,3 +418,9 @@ img.av{object-fit:cover;background:var(--bar2)}
 .pav{display:flex;align-items:center;gap:12px;margin:4px 0 8px}
 .pav label{cursor:pointer;color:var(--link);font-weight:700;font-size:14px}
 .pavdel{border:0;background:none;color:var(--mute);font-size:13px;padding:0;min-height:0}
+.avedit{position:relative;flex:none}
+.avedit label{display:block;position:relative;cursor:pointer;border-radius:50%}
+.avedit label.busy{opacity:.5;pointer-events:none}
+.avedit .cam{position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#16181d;color:#c6f432;border:3px solid var(--bg)}
+.avedit label:hover .av{filter:brightness(.9)}
+.averr{display:block;font-size:12px;color:var(--rk);margin-top:4px}
