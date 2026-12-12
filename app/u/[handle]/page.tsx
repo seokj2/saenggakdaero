@@ -33,12 +33,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
           {p.skill && <p className="note">잘하는 것 · {p.skill}</p>}
           <div className="acts" style={{ marginTop: 12 }}>
             <FollowButton target={handle} />
-            {p.insta && <>
+            {p.insta && (p.insta_verified || p.official) && <>
               <a className="btn" href={'https://ig.me/m/' + p.insta} target="_blank" rel="noopener">인스타 DM으로 의뢰하기</a>
-              <a href={'https://www.instagram.com/' + p.insta + '/'} target="_blank" rel="noopener" style={{ alignSelf: 'center' }}>@{p.insta} ↗</a>
+              <a className="igv" href={'https://www.instagram.com/' + p.insta + '/'} target="_blank" rel="noopener">@{p.insta}{p.insta_verified && <span title="인증된 인스타 계정"> ✓</span>}</a>
             </>}
           </div>
-          <ProfileEdit id={p.id} name={p.name} bio={p.bio} skill={p.skill} insta={p.insta || ''} />
+          <ProfileEdit id={p.id} name={p.name} bio={p.bio} skill={p.skill} insta={p.insta || ''} verified={!!p.insta_verified} />
           <div className="thumbs" style={{ marginTop: 16 }}>
             {rs.length ? rs.map((x) => <Thumb key={x.id} x={x} />) : <p style={{ margin: 0 }}>아직 올린 레시피가 없어요.</p>}
           </div>

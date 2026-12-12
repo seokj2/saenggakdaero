@@ -2,10 +2,13 @@
 import { useState } from 'react';
 import { browserClient } from '@/lib/supabase';
 import { useMe } from '@/lib/useMe';
+import InstaVerify from './InstaVerify';
 
-export default function ProfileEdit({ id, name, bio, skill, insta}: { id?: string; name: string; bio: string; skill: string; insta: string }) {
+export default function ProfileEdit({ id, name, bio, skill, insta, verified }: { id?: string; name: string; bio: string; skill: string; insta: string; verified?: boolean }) {
   const me = useMe();
   const [v, setV] = useState({ name, bio, skill, insta });
+  const [saved, setSaved] = useState(insta);
+  const [ok, setOk] = useState(!!verified);
   const [msg, setMsg] = useState('');
   const [bye, setBye] = useState(0);
   if (!me || !id || me.id !== id) return null;
@@ -22,6 +25,7 @@ export default function ProfileEdit({ id, name, bio, skill, insta}: { id?: strin
           name: v.name.trim().slice(0, 30) || me.handle, bio: v.bio.trim().slice(0, 80), skill: v.skill.trim().slice(0, 40), insta: ig,
         }).eq('id', me.id);
         setMsg(error ? '저장하지 못했어요. 다시 시도해 주세요.' : '저장했어요.');
+        if (!error && ig !== saved) { setSaved(ig); setOk(false); }
       }}>
         <label className="f" htmlFor="pfn">이름</label>
         <input type="text" id="pfn" maxLength={30} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
@@ -31,6 +35,7 @@ export default function ProfileEdit({ id, name, bio, skill, insta}: { id?: strin
         <input type="text" id="pfs" maxLength={40} value={v.skill} onChange={(e) => setV({ ...v, skill: e.target.value })} placeholder="예: 사진 스타일 변환, 광고 영상" />
         <label className="f" htmlFor="pfi">인스타 아이디</label>
         <input type="text" id="pfi" maxLength={31} value={v.insta} onChange={(e) => setV({ ...v, insta: e.target.value })} placeholder="아이디만, @ 없이" />
+        <InstaVerify uid={me.id} insta={saved} verified={ok} />
         <div className="acts" style={{ marginTop: 12 }}><button type="submit" className="btn">저장</button></div>
         <p className="msg">{msg}</p>
       </form>

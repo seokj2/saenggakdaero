@@ -62,7 +62,8 @@ export type Profile = Creator & { official: boolean };
 export async function getProfile(handle: string): Promise<Profile | null> {
   const sb = await serverClient();
   if (sb) {
-    const { data } = await sb.from('profiles').select('id,handle,name,bio,skill,insta,avatar').eq('handle', handle).maybeSingle();
+    let { data, error } = await sb.from('profiles').select('id,handle,name,bio,skill,insta,avatar,insta_verified').eq('handle', handle).maybeSingle();
+    if (error) ({ data } = await sb.from('profiles').select('id,handle,name,bio,skill,insta,avatar').eq('handle', handle).maybeSingle()); // 인증 칸이 아직 없을 때
     if (data) return { ...(data as Creator), official: CREATORS.some((c) => c.handle === handle) };
   }
   const c = CREATORS.find((x) => x.handle === handle);

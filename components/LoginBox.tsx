@@ -12,7 +12,7 @@ export default function LoginBox() {
           <>
             <p>레시피를 올리고 팔로워를 모아보세요.</p>
             <Link className="btn" href="/upload" style={{ width: '100%', justifyContent: 'center' }}>올리기</Link>
-            <div className="s"><Link href={me.handle ? '/u/' + me.handle : '/welcome'}>내 페이지</Link><Link href="/logout">로그아웃</Link></div>
+            <div className="s"><Link href={me.handle ? '/u/' + me.handle : '/welcome'}>내 페이지</Link>{me.isAdmin && <Link href="/admin">관리</Link>}<Link href="/logout">로그아웃</Link></div>
           </>
         ) : (
           <>

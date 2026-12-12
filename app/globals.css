@@ -496,3 +496,7 @@ header .logo svg:not(.wm){display:none}
 .livebox .hm{font-size:12px;color:var(--mute);white-space:nowrap;margin-left:auto;padding-left:8px}
 @keyframes hp{50%{opacity:.25}}
 @media(prefers-reduced-motion:reduce){.livebox .live{animation:none}}
+.iv{margin:10px 0 4px;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;font-size:14px}
+.iv p{margin:0 0 8px}
+.ivok{margin:8px 0 0;font-size:14px;color:var(--link);font-weight:700}
+.igv{align-self:center}
