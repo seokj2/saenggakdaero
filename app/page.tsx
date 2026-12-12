@@ -1,19 +1,35 @@
 import { Suspense } from 'react';
+import Link from 'next/link';
 import Feed from '@/components/Feed';
-import Sidebar from '@/components/Sidebar';
-import { allRecipes, counts, hotItems, profileNames, starData } from '@/lib/db';
+import { allRecipes, profileNames, starData } from '@/lib/db';
+import { SKILLS, fmtStars } from '@/lib/seed';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [list, sd, c] = await Promise.all([allRecipes(), starData(), counts()]);
-  const [names, hot] = await Promise.all([profileNames(list.map((x) => x.author)), hotItems(list, sd.growth)]);
+  const [list, sd] = await Promise.all([allRecipes(), starData()]);
+  const names = await profileNames(list.map((x) => x.author));
+  const top = [...SKILLS].sort((a, b) => (sd.stars[b.r] ?? b.st) - (sd.stars[a.r] ?? a.st)).slice(0, 5);
   return (
-    <div className="wrap cols">
-      <div className="col">
-        <Suspense><Feed list={list} names={names} ddk={c.ddk} /></Suspense>
-      </div>
-      <Sidebar stars={sd.stars} growth={sd.growth} updated={sd.updated} hot={hot} />
+    <div className="wrap home">
+      <section className="hero">
+        <h1>지금 난리난 <span className="a-press">ㄸㄲ</span></h1>
+        <p>딸깍. 해보세요</p>
+      </section>
+      <Suspense><Feed list={list} names={names} /></Suspense>
+      <section className="hotsk">
+        <div className="hh"><h2>요즘 뜨는 스킬</h2><Link href="/skills">전체 순위 →</Link></div>
+        <div className="sklist">
+          {top.map((k, i) => (
+            <Link key={k.id} href={'/skills/' + k.id} className={i === 0 ? 'first' : ''}>
+              <span className="n">{i + 1}</span>
+              <strong>{k.r}</strong>
+              <span className="d">{k.ko}</span>
+              <span className="s">★ {fmtStars(sd.stars[k.r] ?? k.st)}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

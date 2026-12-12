@@ -4,7 +4,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useMe } from '@/lib/useMe';
 import { Avatar } from './Avatar';
-import { Mark } from './Mark';
 import { Wordmark } from './Wordmark';
 
 function Search() {
@@ -15,7 +14,7 @@ function Search() {
     <form id="sf" onSubmit={(e) => { e.preventDefault(); router.push(q.trim() ? '/?q=' + encodeURIComponent(q.trim()) : '/'); }}>
       <label htmlFor="q" style={{ position: 'absolute', left: -9999 }}>검색</label>
       <input id="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
-      <button type="submit" aria-label="검색" title="검색"><Mark size={26} bare /></button>
+      <button type="submit" aria-label="검색" title="검색"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></button>
     </form>
   );
 }
@@ -46,7 +45,7 @@ export default function Header() {
   return (
     <header className="pad">
       <div className="wrap hd">
-        <Link className="logo" href="/" aria-label="딸깍 TTALKKAK"><Mark /><Wordmark height={26} /></Link>
+        <Link className="logo" href="/" aria-label="딸깍 TTALKKAK"><Wordmark height={28} /></Link>
         <Suspense fallback={<form id="sf" />}><Search /></Suspense>
         <Me />
       </div>

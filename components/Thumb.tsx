@@ -23,10 +23,10 @@ export default function Thumb({ x, by, ddk }: { x: Recipe; by?: string; ddk?: nu
             // eslint-disable-next-line @next/next/no-img-element
             <img src={m.src} alt="" loading="lazy" />
           )}
-          {m.video && <span className="vb">영상</span>}
         </span>
       )}
-      <b>{x.title}{x.isNew && <> <span className="new">NEW</span></>}</b>
+      {!m && <span className="im ph">{x.category}</span>}
+      <b>{x.title}</b>
       {(by || !!ddk) && <span className="by">{by}{!!ddk && <span className="ddk">{by ? ' · ' : ''}{fmt(ddk)} 딸깍</span>}</span>}
     </Link>
   );

@@ -6,7 +6,7 @@ import { CATS, SKILLS, findSkills, type Recipe } from '@/lib/seed';
 import Thumb from './Thumb';
 import { Avatar } from './Avatar';
 
-export default function Feed({ list, names, ddk = {} }: { list: Recipe[]; names: Record<string, string>; ddk?: Record<string, number> }) {
+export default function Feed({ list, names }: { list: Recipe[]; names: Record<string, string> }) {
   const [cat, setCat] = useState('전체');
   const q = (useSearchParams().get('q') || '').trim().toLowerCase();
   const shown = list.filter((x) => (cat === '전체' || x.category === cat) &&
@@ -14,9 +14,8 @@ export default function Feed({ list, names, ddk = {} }: { list: Recipe[]; names:
   const skills = q ? [...new Map([...SKILLS.filter((k) => (k.ko + ' ' + k.r).toLowerCase().includes(q)), ...findSkills(q, {})].map((k) => [k.id, k])).values()].slice(0, 4) : [];
   const people = q ? Object.entries(names).filter(([h, n]) => (n + h).toLowerCase().includes(q)).slice(0, 8) : [];
   return (
-    <section className="mod" id="recipes">
-      <div className="t"><h2>프롬프트 ㄸㄲ</h2></div>
-      <div className="b">
+    <section id="recipes">
+      <div>
         <div className="cats">
           {CATS.map((c) => <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)}>{c}</button>)}
         </div>
@@ -31,7 +30,7 @@ export default function Feed({ list, names, ddk = {} }: { list: Recipe[]; names:
           </div>
         )}
         {shown.length ? (
-          <div className="thumbs">{shown.map((x) => <Thumb key={x.id} x={x} by={names[x.author]} ddk={ddk[x.id]} />)}</div>
+          <div className="thumbs">{shown.map((x) => <Thumb key={x.id} x={x} />)}</div>
         ) : (
           <p className="empty">이 조건의 ㄸㄲ은 아직 없어요.</p>
         )}
