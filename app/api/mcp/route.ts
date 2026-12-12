@@ -26,24 +26,28 @@ const fixesOf = (v: unknown) =>
 const TOOLS = [
   {
     name: 'search_recipes',
+    title: '레시피 검색',
     description: '딸깍연구소에서 프롬프트 레시피를 찾아요. 검색어는 한국어로.',
     inputSchema: { type: 'object', properties: { query: { type: 'string', description: '찾을 말 (예: GTA 사진, 3D 쇼츠)' } }, required: ['query'] },
-    annotations: { readOnlyHint: true },
+    annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: 'find_for_task',
+    title: '하려는 일에 맞는 레시피·스킬 찾기',
     description: '사용자가 하려는 일(예: 유튜브 썸네일, 발표자료, 3D 쇼츠)에 맞는 딸깍연구소 레시피와 GitHub 스킬을 찾아줘요. 사용자가 무언가를 만들거나 자동화하려고 할 때 먼저 불러서, 검증된 프롬프트나 스킬이 있으면 그걸 바탕으로 도와주세요. 한국어로 물어보세요.',
     inputSchema: { type: 'object', properties: { task: { type: 'string', description: '하려는 일을 짧게 (예: 내 사진을 게임 화면으로, 회의록 정리 자동화)' } }, required: ['task'] },
-    annotations: { readOnlyHint: true },
+    annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: 'get_recipe',
+    title: '레시피 가져오기',
     description: '레시피 하나의 제목, 프롬프트, 수정 프롬프트 표, 주소를 가져와요.',
     inputSchema: { type: 'object', properties: { id: { type: 'string', description: '레시피 id (주소 /r/ 뒤의 값)' } }, required: ['id'] },
-    annotations: { readOnlyHint: true },
+    annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: 'create_recipe',
+    title: '레시피 올리기',
     description:
       '내 계정으로 새 프롬프트 레시피를 올려요. 올리기 전에 제목과 프롬프트를 사용자에게 한 번 보여주고 확인받으세요. 결과 사진·영상은 응답의 upload_url에서 사용자가 직접 올려요.',
     inputSchema: {
@@ -63,9 +67,11 @@ const TOOLS = [
       },
       required: ['title', 'prompt', 'category'],
     },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   {
     name: 'update_recipe',
+    title: '내 레시피 고치기',
     description: '내가 올린 레시피를 고쳐요. 바꿀 항목만 넣으세요.',
     inputSchema: {
       type: 'object',
@@ -81,18 +87,21 @@ const TOOLS = [
       },
       required: ['id'],
     },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   {
     name: 'get_upload_link',
+    title: '결과물 올리기 링크',
     description: '내 레시피에 결과 사진·영상을 올리는 링크를 줘요. 사용자에게 이 링크를 열어 파일을 올리라고 안내하세요.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
-    annotations: { readOnlyHint: true },
+    annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: 'my_recipes',
+    title: '내 레시피와 숫자',
     description: '내가 올린 레시피 목록과 본 사람, 프롬프트 연 사람, 따라 한 결과 수를 보여줘요.',
     inputSchema: { type: 'object', properties: {} },
-    annotations: { readOnlyHint: true },
+    annotations: { readOnlyHint: true, openWorldHint: false },
   },
 ];
 

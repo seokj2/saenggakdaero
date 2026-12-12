@@ -20,7 +20,7 @@ export default function Connect() {
         <div className="gs"><div className="gh"><span className="no mono">1</span>커넥터 추가</div>
           <div className="gb">Claude에서 <b>설정 → 커넥터 → 커스텀 커넥터 추가</b>. 이름은 딸깍연구소, 주소는 아래를 붙여넣으세요.
             <div className="cmd" style={{ marginTop: 8 }}><code className="mono">{url}</code><Copy text={url} /></div>
-            <div className="lk"><a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">Claude 커넥터 설정 열기 ↗</a></div>
+            <div className="lk"><a href={'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=' + encodeURIComponent('딸깍연구소') + '&connectorUrl=' + encodeURIComponent(url)} target="_blank" rel="noopener">Claude에 바로 추가 ↗</a></div>
           </div></div>
         <div className="gs"><div className="gh"><span className="no mono">2</span>로그인하고 허용</div>
           <div className="gb">딸깍연구소 로그인 창이 뜨면 카카오나 구글로 로그인하고 <b>허용</b>을 누르세요.</div></div>
