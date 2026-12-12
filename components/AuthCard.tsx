@@ -1,4 +1,5 @@
 'use client';
+import { SITE } from '@/lib/site';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { browserClient } from '@/lib/supabase';
@@ -11,7 +12,7 @@ export function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
   const go = async (provider: 'kakao' | 'google') => {
     const sb = browserClient();
     if (!sb) { setErr('아직 로그인 설정이 안 돼 있어요.'); return; }
-    const site = process.env.NEXT_PUBLIC_SITE_URL || location.origin;
+    const site = SITE;
     const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: `${site}/auth/callback?next=${encodeURIComponent(next)}` } });
     if (error) setErr('로그인을 시작하지 못했어요. 다시 시도해 주세요.');
   };

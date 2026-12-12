@@ -1,9 +1,10 @@
+import { SITE } from '@/lib/site';
 import Copy from '@/components/Copy';
 
 export const metadata = { title: 'Claude에 연결 · 딸깍' };
 
 export default function Connect() {
-  const url = (process.env.NEXT_PUBLIC_SITE_URL || 'https://saenggakdaero.vercel.app') + '/api/mcp';
+  const url = SITE + '/api/mcp';
   const use = [
     '내 사진을 게임 화면처럼 바꾸고 싶어. 딸깍에 맞는 프롬프트 있어?',
     '발표자료 만드는 데 쓸 스킬 딸깍에서 찾아줘',

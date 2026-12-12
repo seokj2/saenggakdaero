@@ -1,5 +1,6 @@
 // 딸깍 Claude 연결 (MCP, Streamable HTTP, 상태 없이 JSON 응답)
 // Claude가 크리에이터 대신 프롬프트를 찾고, 올리고, 고치고, 숫자를 볼 수 있어요.
+import { SITE } from '@/lib/site';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { OFFICIAL, findSkills, installCmd, tryPrompt } from '@/lib/seed';
 
@@ -11,7 +12,7 @@ const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const CATS = ['사진', '영상', '자동화'];
 const AIS = ['gpt', 'claude', 'gemini', 'higgsfield'];
 
-const site = (req: Request) => process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
+const site = (req: Request) => SITE;
 
 type Ctx = { sb: SupabaseClient; uid: string; handle: string; base: string };
 type Args = Record<string, unknown>;
@@ -208,7 +209,7 @@ async function call(name: string, a: Args, c: Ctx) {
 function unauthorized(req: Request) {
   return new Response(JSON.stringify({ error: 'unauthorized' }), {
     status: 401,
-    headers: { 'content-type': 'application/json', 'WWW-Authenticate': `Bearer resource_metadata="${site(req)}/.well-known/oauth-protected-resource"` },
+    headers: { 'content-type': 'application/json', 'WWW-Authenticate': `Bearer resource_metadata="${new URL(req.url).origin}/.well-known/oauth-protected-resource"` },
   });
 }
 

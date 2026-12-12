@@ -1,4 +1,5 @@
 // 회원 탈퇴: 로그인한 본인만. 올린 파일을 지우고 계정을 지우면 프로필·ㄸㄲ·댓글 등은 함께 삭제돼요.
+import { SITE } from '@/lib/site';
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { serverClient } from '@/lib/supabase';
@@ -6,9 +7,9 @@ import { serverClient } from '@/lib/supabase';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
-  const site = process.env.NEXT_PUBLIC_SITE_URL;
+  const site = SITE;
   const origin = req.headers.get('origin');
-  if (site && origin && origin !== site && !origin.endsWith('.vercel.app')) return NextResponse.json({ ok: false }, { status: 403 });
+  if (site && origin && origin !== site && !origin.endsWith('.vercel.app') && origin !== 'https://ttalkkak.studio') return NextResponse.json({ ok: false }, { status: 403 });
   const sb = await serverClient();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!sb || !url || !key) return NextResponse.json({ ok: false }, { status: 500 });
