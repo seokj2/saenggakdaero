@@ -166,3 +166,9 @@ create table if not exists public.reports (
 alter table public.reports enable row level security;
 create policy "reports insert own" on public.reports for insert with check (reporter = auth.uid());
 create policy "reports admin read" on public.reports for select using (public.is_admin());
+
+-- API 접근 권한 (실제 읽기/쓰기 범위는 위의 RLS 정책이 정해요)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+grant execute on all functions in schema public to anon, authenticated;
