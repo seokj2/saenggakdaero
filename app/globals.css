@@ -719,3 +719,14 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .medrop a{display:block!important;min-height:0!important;padding:13px 16px!important;color:#16181d!important;font-size:14px;font-weight:700;border-radius:0!important;background:none!important}
 .medrop a:hover{background:#f4f5f7!important;text-decoration:none}
 .medrop a:last-child{color:#d83a3a!important}
+.sh-fr{position:relative;width:100%;height:100%}
+.sh-nav{display:none}
+@media(min-width:601px){
+  .sh-fr{height:calc(100dvh - 32px);width:auto;aspect-ratio:9/16;max-width:100%;overflow:hidden;border-radius:14px!important}
+  .sh-it video{object-fit:cover}
+  .sh-nav{display:flex;flex-direction:column;gap:12px;position:fixed;right:32px;top:50%;transform:translateY(-50%);z-index:2}
+  .sh-nav button{width:52px;height:52px;border:0;border-radius:50%!important;background:#2a2d35;color:#fff;display:grid;place-items:center;cursor:pointer}
+  .sh-nav button:hover{background:#3a3e48}
+  .sh-x{left:24px;top:20px}
+  .shorts{background:#0f1013}
+}

@@ -12,7 +12,7 @@ export default function Thumb({ x, by, ddk, onOpen }: { x: Recipe; by?: string; 
     <Link
       className="th"
       href={'/r/' + x.id}
-      onClick={(e) => { if (onOpen && window.matchMedia('(max-width: 600px)').matches) { e.preventDefault(); onOpen(); } }}
+      onClick={(e) => { if (onOpen) { e.preventDefault(); onOpen(); } }}
       onMouseEnter={() => v.current?.play().catch(() => {})}
       onMouseLeave={() => { const e = v.current; if (e) { e.pause(); if (e.poster) e.load(); else e.currentTime = 0.1; } }}
     >
