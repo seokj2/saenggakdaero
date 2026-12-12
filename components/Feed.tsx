@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { CATS, SKILLS, findSkills, type Recipe } from '@/lib/seed';
 import Thumb from './Thumb';
+import Shorts, { vidOf } from './Shorts';
 import { Avatar } from './Avatar';
 
 export default function Feed({ list, names }: { list: Recipe[]; names: Record<string, string> }) {
@@ -12,6 +13,9 @@ export default function Feed({ list, names }: { list: Recipe[]; names: Record<st
   const shown = list.filter((x) => (cat === '전체' || x.category === cat) &&
     (!q || (x.title + x.category + x.prompt + (names[x.author] || '')).toLowerCase().includes(q)));
   const skills = q ? [...new Map([...SKILLS.filter((k) => (k.ko + ' ' + k.r).toLowerCase().includes(q)), ...findSkills(q, {})].map((k) => [k.id, k])).values()].slice(0, 4) : [];
+  const vids = shown.filter((x) => vidOf(x));
+  const [open, setOpen] = useState<number | null>(null);
+  const close = useCallback(() => setOpen(null), []);
   const people = q ? Object.entries(names).filter(([h, n]) => (n + h).toLowerCase().includes(q)).slice(0, 8) : [];
   return (
     <section id="recipes">
@@ -30,11 +34,12 @@ export default function Feed({ list, names }: { list: Recipe[]; names: Record<st
           </div>
         )}
         {shown.length ? (
-          <div className="thumbs">{shown.map((x) => <Thumb key={x.id} x={x} />)}</div>
+          <div className="thumbs">{shown.map((x) => <Thumb key={x.id} x={x} onOpen={vidOf(x) ? () => setOpen(vids.indexOf(x)) : undefined} />)}</div>
         ) : (
           <p className="empty">이 조건의 ㄸㄲ은 아직 없어요.</p>
         )}
       </div>
+      {open !== null && <Shorts list={vids} start={open} onClose={close} />}
     </section>
   );
 }

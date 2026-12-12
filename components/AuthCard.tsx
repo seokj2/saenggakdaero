@@ -23,7 +23,7 @@ export function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
         <h1>{mode === 'login' ? '로그인' : '회원가입'}</h1>
         <div className="oauth">
           <button className="kakao" onClick={() => go('kakao')}>{mode === 'login' ? '카카오로 로그인' : '카카오로 가입하기'}</button>
-          <button className="google" onClick={() => go('google')}>{mode === 'login' ? 'Google로 로그인' : 'Google로 가입하기'}</button>
+          {/* 구글: Supabase provider 켜면 다시 노출 */}
         </div>
         {err && <p className="note err">{err}</p>}
         <p className="swap">{mode === 'login' ? <>계정이 없나요? <Link href="/signup">회원가입</Link></> : <>이미 계정이 있나요? <Link href="/login">로그인</Link></>}</p>
