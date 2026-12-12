@@ -14,14 +14,16 @@ function Welcome() {
   useEffect(() => {
     browserClient()?.auth.getUser().then(({ data }) => {
       const md = data.user?.user_metadata || {};
-      setN(String(md.name || md.full_name || md.nickname || '').slice(0, 30));
+      setN(String(md.name || md.full_name || md.nickname || md.preferred_username || '').slice(0, 30));
+      const fromMail = String(data.user?.email || '').split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24);
+      if (fromMail.length >= 3 && !RESERVED.includes(fromMail)) setH((v) => v || fromMail);
     });
   }, []);
   return (
-    <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
-      <div className="col"><section className="mod dt"><div className="b">
+    <div className="narrow">
+      <section className="mod dt"><div className="b">
         <h1>반가워요</h1>
-        <form className="sh" style={{ maxWidth: 420 }} onSubmit={async (e) => {
+        <form className="sh" onSubmit={async (e) => {
           e.preventDefault();
           const handle = h.trim().toLowerCase();
           if (!/^[a-z0-9_]{3,24}$/.test(handle)) { setMsg('아이디는 영문 소문자, 숫자, 밑줄로 3~24자예요.'); return; }
@@ -38,10 +40,10 @@ function Welcome() {
           <input type="text" id="wh" value={h} onChange={(e) => setH(e.target.value)} maxLength={24} placeholder="예: junseok" autoComplete="off" />
           <label className="f" htmlFor="wn">이름</label>
           <input type="text" id="wn" value={n} onChange={(e) => setN(e.target.value)} maxLength={30} />
-          <div className="acts" style={{ marginTop: 14 }}><button type="submit" className="btn">시작하기</button></div>
+          <button type="submit" className="btn wide">시작하기</button>
           <p className="msg err">{msg}</p>
         </form>
-      </div></section></div>
+      </div></section>
     </div>
   );
 }
