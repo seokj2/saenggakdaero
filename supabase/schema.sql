@@ -182,3 +182,12 @@ language sql stable security definer set search_path = public as $$
   select recipe_id, count(*) from public.recipe_events where kind = 'open' group by recipe_id
 $$;
 grant execute on function public.open_counts() to anon, authenticated;
+
+-- 13. 지금 뜨는 레시피 (최근 몇 시간 동안 딸깍 수)
+create or replace function public.hot_opens(hours int default 24) returns table(recipe_id text, n bigint)
+language sql stable security definer set search_path = public as $$
+  select recipe_id, count(*) from public.recipe_events
+  where kind = 'open' and created_at > now() - make_interval(hours => least(greatest(hours, 1), 168))
+  group by recipe_id order by 2 desc limit 20
+$$;
+grant execute on function public.hot_opens(int) to anon, authenticated;

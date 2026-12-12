@@ -140,3 +140,26 @@ export async function settings() {
   }
   return out;
 }
+
+// 지금 뜨는 것: 최근 24시간 딸깍이 있는 레시피 + 별이 오르는 스킬. 데이터가 없으면 빈 목록.
+export type HotItem = { kind: 'recipe' | 'skill'; href: string; title: string; metric: string };
+export async function hotItems(list: Recipe[], growth: Record<string, number>): Promise<HotItem[]> {
+  const out: HotItem[] = [];
+  const sb = await serverClient();
+  if (sb) {
+    const { data } = await sb.rpc('hot_opens', { hours: 24 });
+    ((data as { recipe_id: string; n: number }[] | null) || []).forEach((r) => {
+      const x = list.find((y) => y.id === r.recipe_id);
+      if (x && Number(r.n) > 0) out.push({ kind: 'recipe', href: '/r/' + x.id, title: x.title, metric: `오늘 ${Number(r.n)} 딸깍` });
+    });
+  }
+  Object.entries(growth).filter(([, g]) => g > 0).sort((a, b) => b[1] - a[1]).slice(0, 5).forEach(([repo, g]) => {
+    const s = SKILLS.find((k) => k.r === repo);
+    if (s) out.push({ kind: 'skill', href: '/skills/' + s.id, title: s.ko || repo.split('/')[1], metric: `별 +${g}%` });
+  });
+  // 레시피와 스킬을 번갈아 섞어요
+  const r = out.filter((o) => o.kind === 'recipe').slice(0, 6), k = out.filter((o) => o.kind === 'skill');
+  const mix: HotItem[] = [];
+  for (let i = 0; i < Math.max(r.length, k.length); i++) { if (r[i]) mix.push(r[i]); if (k[i]) mix.push(k[i]); }
+  return mix;
+}
