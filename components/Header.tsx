@@ -23,8 +23,8 @@ function Me() {
   const me = useMe();
   if (me === undefined) return <span className="mebtn" aria-hidden><span className="av" style={{ ['--h' as string]: 210 }}>·</span></span>;
   if (!me) return <Link className="mebtn" href="/login"><span className="av" style={{ ['--h' as string]: 210 }}>나</span><span id="mename">로그인</span></Link>;
-  const handle = me.isAdmin ? 'saenggakdaero' : me.handle;
-  const name = me.isAdmin ? '딸깍연구소' : me.name || '내 프로필';
+  const handle = me.handle;
+  const name = me.name || '내 프로필';
   return (
     <Link className="mebtn" href={handle ? '/u/' + handle : '/welcome'}>
       <Avatar k={handle || me.id} name={name} />
