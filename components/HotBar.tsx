@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { HotItem } from '@/lib/db';
 
-// 지금 뜨는 ㄸㄲ·스킬을 한 줄씩 돌려 보여줘요. 데이터가 없으면 아예 안 보여요.
+// 지금 난리난 ㄸㄲ ㄸㄲ·스킬을 한 줄씩 돌려 보여줘요. 데이터가 없으면 아예 안 보여요.
 export default function HotBar({ items }: { items: HotItem[] }) {
   const [i, setI] = useState(0);
   const [stop, setStop] = useState(false);
@@ -17,7 +17,7 @@ export default function HotBar({ items }: { items: HotItem[] }) {
   const x = items[i];
   return (
     <section className="hotbar" onMouseEnter={() => setStop(true)} onMouseLeave={() => setStop(false)}>
-      <span className="hl"><i />지금 뜨는</span>
+      <span className="hl"><i />지금 난리난 ㄸㄲ</span>
       <Link key={i} className="hi" href={x.href}>
         <span className="hn mono">{i + 1}</span>
         <span className={'hk ' + x.kind}>{x.kind === 'recipe' ? 'ㄸㄲ' : '스킬'}</span>

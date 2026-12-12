@@ -9,7 +9,7 @@ export default function Sidebar({ stars, growth, updated, hot }: {
     <aside className="col">
       {hot.length > 0 && (
         <section className="mod livebox">
-          <div className="t"><h2><i className="live" />지금 뜨는</h2></div>
+          <div className="t"><h2><i className="live" />지금 난리난 ㄸㄲ</h2></div>
           <div className="b">
             <ol className="hot">
               {hot.slice(0, 8).map((x, k) => (
