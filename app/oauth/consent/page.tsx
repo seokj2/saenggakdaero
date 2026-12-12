@@ -2,8 +2,9 @@
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { browserClient } from '@/lib/supabase';
+import { Mark } from '@/components/Mark';
 
-type D = { authorization_id?: string; client?: { name?: string }; scope?: string; redirect_url?: string; redirect_uri?: string };
+type D = { authorization_id?: string; client?: { name?: string; logo_uri?: string }; scope?: string; redirect_url?: string; redirect_uri?: string };
 
 function Consent() {
   const id = useSearchParams().get('authorization_id') || '';
@@ -30,24 +31,32 @@ function Consent() {
     const to = (r.data as { redirect_url?: string } | null)?.redirect_url;
     if (to) location.href = to; else { setErr('처리하지 못했어요. 다시 시도해 주세요.'); setBusy(false); }
   };
+  const app = d?.client?.name || 'AI 앱';
+  const logo = d?.client?.logo_uri && /^https:\/\/[^"'<>\s]+$/.test(d.client.logo_uri) ? d.client.logo_uri : '';
+  const host = (() => { try { return new URL(d?.redirect_uri || '').host; } catch { return '알 수 없음'; } })();
   return (
-    <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
-      <div className="col"><section className="mod dt"><div className="b" style={{ maxWidth: 460 }}>
+    <div className="loginpg consent">
+      <section className="mod dt"><div className="b">
         {err ? <p className="err">{err}</p> : !d ? <p className="empty">불러오는 중…</p> : <>
-          <h1>{d.client?.name || 'AI 앱'} 연결</h1>
-          <p>{d.client?.name || '이 앱'}이 내 딸깍연구소 계정으로 아래 일을 할 수 있게 돼요.</p>
-          <p className="note">돌아갈 곳: <b>{(() => { try { return new URL(d.redirect_uri || '').host; } catch { return '알 수 없음'; } })()}</b> · 직접 연결한 게 아니면 거부하세요.</p>
-          <ul>
-            <li>레시피 찾기, 읽기</li>
-            <li>내 이름으로 레시피 올리기, 고치기</li>
+          <div className="pair">
+            <span className="cl">{logo ? <img src={logo} alt="" /> : <b>{app[0]}</b>}</span>
+            <span className="dots" aria-hidden><i /><i /><i /></span>
+            <span className="lmark"><Mark size={56} /></span>
+          </div>
+          <h1>{app} 연결</h1>
+          <p className="lead"><b>{app}</b>에서 내 딸깍연구소 계정으로</p>
+          <ul className="perm">
+            <li>레시피 찾고 읽기</li>
+            <li>내 이름으로 레시피 올리고 고치기</li>
             <li>내 레시피 숫자 보기</li>
           </ul>
-          <div className="acts" style={{ marginTop: 16 }}>
-            <button className="btn" disabled={busy} onClick={() => decide(true)}>허용</button>
-            <button disabled={busy} onClick={() => decide(false)}>거부</button>
+          <div className="oauth">
+            <button className="btn wide" disabled={busy} onClick={() => decide(true)}>허용</button>
+            <button className="nob" disabled={busy} onClick={() => decide(false)}>거부</button>
           </div>
+          <p className="note">돌아갈 곳 <b>{host}</b> · 직접 연결한 게 아니면 거부하세요</p>
         </>}
-      </div></section></div>
+      </div></section>
     </div>
   );
 }
