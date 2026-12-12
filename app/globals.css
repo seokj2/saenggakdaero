@@ -730,3 +730,4 @@ body{word-break:keep-all;overflow-wrap:anywhere}
   .sh-x{left:24px;top:20px}
   .shorts{background:#0f1013}
 }
+.sh-cap{pointer-events:none}.sh-cap>*{pointer-events:auto}

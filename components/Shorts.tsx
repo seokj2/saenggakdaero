@@ -44,17 +44,18 @@ export default function Shorts({ list, start, onClose }: { list: Recipe[]; start
       <button className="sh-x" aria-label="뒤로" onClick={close}>
         <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden><path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
       </button>
-      <div className="sh-nav">
-        <button aria-label="이전" onClick={() => box.current?.scrollBy({ top: -box.current.clientHeight, behavior: 'smooth' })}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden><path d="M6 15l6-6 6 6" stroke="currentColor" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
-        <button aria-label="다음" onClick={() => box.current?.scrollBy({ top: box.current.clientHeight, behavior: 'smooth' })}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
-      </div>
       {list.map((x) => {
         const m = vidOf(x)!;
         return (
           <section className="sh-it" key={x.id}><div className="sh-fr">
             <video
               src={m.poster ? m.src : m.src + '#t=0.1'} poster={m.poster} loop playsInline muted={muted} preload="metadata"
-              onClick={(e) => { const v = e.currentTarget; if (v.paused) v.play().catch(() => {}); else v.pause(); }}
+              onClick={(e) => {
+                const v = e.currentTarget, r = v.getBoundingClientRect(), y = (e.clientY - r.top) / r.height, el = box.current;
+                if (el && y < 0.3) el.scrollBy({ top: -el.clientHeight, behavior: 'smooth' });
+                else if (el && y > 0.7) el.scrollBy({ top: el.clientHeight, behavior: 'smooth' });
+                else if (v.paused) v.play().catch(() => {}); else v.pause();
+              }}
             />
             {muted && <button className="sh-snd" onClick={() => setMuted(false)}>소리 켜기</button>}
             <div className="sh-cap">
