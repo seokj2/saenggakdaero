@@ -21,8 +21,13 @@ function Search() {
 
 function Me() {
   const me = useMe();
-  if (me === undefined) return <span className="mebtn" aria-hidden><span className="av" style={{ ['--h' as string]: 210 }}>·</span></span>;
-  if (!me) return <Link className="mebtn" href="/login"><span className="av" style={{ ['--h' as string]: 210 }}>나</span><span id="mename">로그인</span></Link>;
+  if (me === undefined) return <span className="authbtns" aria-hidden />;
+  if (!me) return (
+    <div className="authbtns">
+      <Link className="lgn" href="/login">로그인</Link>
+      <Link className="sgn" href="/signup">회원가입</Link>
+    </div>
+  );
   const handle = me.handle;
   const name = me.name || '내 프로필';
   return (

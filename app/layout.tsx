@@ -1,7 +1,7 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import Header from '@/components/Header';
+import Menu from '@/components/Menu';
 
 export const metadata: Metadata = {
   title: '딸깍연구소',
@@ -21,14 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Header />
-        <div className="menu pad">
-          <nav className="wrap">
-            <Link href="/">레시피</Link>
-            <Link href="/skills">스킬순위</Link>
-            <Link href="/tools">도구 연결</Link>
-            <Link href="/creators">크리에이터</Link>
-          </nav>
-        </div>
+        <Menu />
         <div className="pad">{children}</div>
         <footer className="pad">
           <div className="wrap">

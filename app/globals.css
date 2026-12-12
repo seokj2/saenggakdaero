@@ -402,3 +402,15 @@ header .mebtn .av{background:#c6f432;color:#16181d}
 .skel i{display:block;height:320px;border-radius:14px;background:linear-gradient(90deg,var(--bar2) 0%,var(--bg) 50%,var(--bar2) 100%);background-size:200% 100%;animation:sk 1.2s linear infinite}
 @keyframes sk{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.skel i{animation:none}}
+.authbtns{margin-left:auto;flex:none;display:flex;align-items:center;gap:8px;min-height:40px}
+.authbtns a{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
+.authbtns a:hover{text-decoration:none}
+.authbtns .lgn{color:#fff}
+.authbtns .lgn:hover{background:#2a2d35}
+.authbtns .sgn{background:#c6f432;color:#16181d}
+.loginpg .swap{margin:18px 0 0;font-size:14px;color:var(--mute)}
+.loginpg .swap a{font-weight:700;margin-left:4px}
+@media(max-width:600px){.authbtns a{padding:0 12px;font-size:13px}}
+header #sf button{white-space:nowrap}
+@media(max-width:600px){header #sf input{padding:8px 10px;font-size:15px}header #sf button{padding:0 10px}.authbtns{gap:4px}.authbtns a{padding:0 10px}}
+@media(max-width:460px){header .logo{font-size:0;gap:0}}
