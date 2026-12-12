@@ -487,4 +487,5 @@ header #sf button:hover svg{transform:translateY(-1px)}
 .consent .note{margin:14px 0 0;font-size:12px;color:var(--mute)}
 header .logo{letter-spacing:.02em;font-weight:900}
 .logo svg.wm{width:auto;height:28px;border-radius:0}
-@media(max-width:460px){header .logo svg.wm{display:none}}
+header .logo svg:not(.wm){display:none}
+@media(max-width:460px){header .logo svg.wm{display:none}header .logo svg:not(.wm){display:block}}
