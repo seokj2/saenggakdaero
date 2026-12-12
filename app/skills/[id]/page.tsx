@@ -14,7 +14,7 @@ export default async function SkillPage({ params }: { params: Promise<{ id: stri
   if (!r) notFound();
   const [list, sd, c] = await Promise.all([allRecipes(), starData(), counts()]);
   const intros = list.filter((x) => x.skills.includes(r.id))
-    .sort((a, b) => (c.tries[b.id] || 0) - (c.tries[a.id] || 0) || b.createdAt - a.createdAt);
+    .sort((a, b) => (c.ddk[b.id] || 0) - (c.ddk[a.id] || 0) || b.createdAt - a.createdAt);
   const names = await profileNames(intros.map((x) => x.author));
   return (
     <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>

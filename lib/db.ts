@@ -88,22 +88,22 @@ export async function profileNames(handles: string[]) {
   return (await profileMeta(handles)).names;
 }
 
+// 딸깍 = 레시피를 AI에서 연 사람 수 (공개), 팔로워 수
 export async function counts() {
   const sb = await serverClient();
-  const tries: Record<string, number> = {};
+  const ddk: Record<string, number> = {};
   const followers: Record<string, number> = {};
   if (sb) {
-    const [t, f] = await Promise.all([
-      sb.from('tries').select('recipe_id').limit(5000),
+    const [o, f] = await Promise.all([
+      sb.rpc('open_counts'),
       sb.from('follows').select('target').limit(5000),
     ]);
-    (t.data || []).forEach((r: { recipe_id: string }) => (tries[r.recipe_id] = (tries[r.recipe_id] || 0) + 1));
+    ((o.data as { recipe_id: string; n: number }[] | null) || []).forEach((r) => (ddk[r.recipe_id] = Number(r.n) || 0));
     (f.data || []).forEach((r: { target: string }) => (followers[r.target] = (followers[r.target] || 0) + 1));
   }
-  return { tries, followers };
+  return { ddk, followers };
 }
 
-// 별 수: DB 값이 있으면 그걸, 없으면 처음 넣어둔 값. 급상승은 하루 전과 비교.
 export async function starData() {
   const stars: Record<string, number> = {};
   const growth: Record<string, number> = {};

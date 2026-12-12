@@ -15,7 +15,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
   if (!p) notFound();
   const [list, c] = await Promise.all([allRecipes(), counts()]);
   const rs = list.filter((x) => x.author === handle);
-  const tries = rs.reduce((a, x) => a + (c.tries[x.id] || 0), 0);
+  const ddk = rs.reduce((a, x) => a + (c.ddk[x.id] || 0), 0);
   return (
     <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
       <div className="col"><section className="mod dt"><div className="b">
@@ -26,7 +26,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
             <div>
               <h1>{p.name}</h1>
               <div className="handle">@{handle}</div>
-              <div className="stats"><span><b>{rs.length}</b> 레시피</span><span><b>{c.followers[handle] || 0}</b> 팔로워</span><span><b>{tries}</b> 인증</span></div>
+              <div className="stats"><span><b>{rs.length}</b> 레시피</span><span><b>{c.followers[handle] || 0}</b> 팔로워</span><span><b>{ddk}</b> 딸깍</span></div>
             </div>
           </div>
           {p.bio && <p style={{ margin: '12px 0 0' }}>{p.bio}</p>}

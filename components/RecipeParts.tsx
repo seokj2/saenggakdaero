@@ -193,7 +193,7 @@ export function TryUpload({ rid, count }: { rid: string; count: number }) {
   const [msg, setMsg] = useState('');
   return (
     <>
-      <h3>인증 <span className="mono" style={{ color: 'var(--rk)' }}>{count}</span></h3>
+      <h3>인증</h3>
       <label className="btn" style={{ cursor: 'pointer' }}>
         <input type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" onChange={async (e) => {
           const f = e.target.files?.[0]; e.target.value = '';

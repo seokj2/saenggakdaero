@@ -6,7 +6,7 @@ import { CATS, type Recipe } from '@/lib/seed';
 import Thumb from './Thumb';
 import { Avatar } from './Avatar';
 
-export default function Feed({ list, names }: { list: Recipe[]; names: Record<string, string> }) {
+export default function Feed({ list, names, ddk = {} }: { list: Recipe[]; names: Record<string, string>; ddk?: Record<string, number> }) {
   const [cat, setCat] = useState('전체');
   const q = (useSearchParams().get('q') || '').trim().toLowerCase();
   const shown = list.filter((x) => (cat === '전체' || x.category === cat) &&
@@ -25,7 +25,7 @@ export default function Feed({ list, names }: { list: Recipe[]; names: Record<st
           </div>
         )}
         {shown.length ? (
-          <div className="thumbs">{shown.map((x) => <Thumb key={x.id} x={x} by={names[x.author]} />)}</div>
+          <div className="thumbs">{shown.map((x) => <Thumb key={x.id} x={x} by={names[x.author]} ddk={ddk[x.id]} />)}</div>
         ) : (
           <p className="empty">이 조건의 레시피는 아직 없어요.</p>
         )}

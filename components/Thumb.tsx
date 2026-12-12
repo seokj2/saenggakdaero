@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { useRef } from 'react';
 import type { Recipe } from '@/lib/seed';
 
-export default function Thumb({ x, by }: { x: Recipe; by?: string }) {
+const fmt = (n: number) => (n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, '') + '만' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + '천' : String(n));
+
+export default function Thumb({ x, by, ddk }: { x: Recipe; by?: string; ddk?: number }) {
   const v = useRef<HTMLVideoElement>(null);
   const m = x.medias[x.firstIsOriginal && x.medias.length > 1 ? 1 : 0];
   return (
@@ -25,7 +27,7 @@ export default function Thumb({ x, by }: { x: Recipe; by?: string }) {
         </span>
       )}
       <b>{x.title}{x.isNew && <> <span className="new">NEW</span></>}</b>
-      {by && <span className="by">{by}</span>}
+      {(by || !!ddk) && <span className="by">{by}{!!ddk && <span className="ddk">{by ? ' · ' : ''}{fmt(ddk)} 딸깍</span>}</span>}
     </Link>
   );
 }

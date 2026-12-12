@@ -429,3 +429,6 @@ header #sf button svg{display:block}
 header #sf button:hover svg{transform:translateY(-1px)}
 .btn.ddk{gap:6px;white-space:nowrap}
 .btn.ddk svg{flex:none}
+.th .ddk{color:var(--ink);font-weight:700}
+.ddkline{margin:-4px 0 10px;font-size:14px;color:var(--mute)}
+.ddkline b{color:var(--ink)}

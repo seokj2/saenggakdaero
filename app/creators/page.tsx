@@ -19,13 +19,13 @@ export default async function Creators() {
   }
   const rows = handles.map((h) => {
     const rs = list.filter((x) => x.author === h);
-    return { h, n: names[h] || h, r: rs.length, f: c.followers[h] || 0, t: rs.reduce((a, x) => a + (c.tries[x.id] || 0), 0) };
+    return { h, n: names[h] || h, r: rs.length, f: c.followers[h] || 0, t: rs.reduce((a, x) => a + (c.ddk[x.id] || 0), 0) };
   }).sort((a, b) => b.t - a.t || b.f - a.f || b.r - a.r);
   return (
     <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
       <div className="col"><section className="mod" id="makers">
-        <div className="t"><h2>크리에이터</h2><span>인증이 많은 순</span></div>
-        <div className="b scroll"><table className="tb"><thead><tr><th>이름</th><th>잘하는 것</th><th>레시피</th><th>팔로워</th><th>인증</th></tr></thead><tbody>
+        <div className="t"><h2>크리에이터</h2><span>딸깍이 많은 순</span></div>
+        <div className="b scroll"><table className="tb"><thead><tr><th>이름</th><th>잘하는 것</th><th>레시피</th><th>팔로워</th><th>딸깍</th></tr></thead><tbody>
           {rows.map((o) => (
             <tr key={o.h}><td><Link href={'/u/' + o.h}><b>{o.n}</b></Link></td><td>{skill[o.h] || ''}</td><td className="mono">{o.r}</td><td className="mono">{o.f}</td><td className="mono">{o.t}</td></tr>
           ))}

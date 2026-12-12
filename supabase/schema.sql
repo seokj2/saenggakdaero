@@ -175,3 +175,10 @@ grant execute on all functions in schema public to anon, authenticated;
 
 -- 11. 프로필 사진 (사이트 저장소 주소만)
 alter table public.profiles add column if not exists avatar text check (avatar is null or (avatar ~ '^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/media/' and char_length(avatar) <= 300));
+
+-- 12. 공개 딸깍 수 (레시피별로 AI에서 연 사람 수만 공개, 자세한 기록은 계속 주인만)
+create or replace function public.open_counts() returns table(recipe_id text, n bigint)
+language sql stable security definer set search_path = public as $$
+  select recipe_id, count(*) from public.recipe_events where kind = 'open' group by recipe_id
+$$;
+grant execute on function public.open_counts() to anon, authenticated;

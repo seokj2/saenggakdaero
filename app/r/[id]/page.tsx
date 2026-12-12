@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { getRecipe, okMedia, profileMeta, settings } from '@/lib/db';
+import { counts, getRecipe, okMedia, profileMeta, settings } from '@/lib/db';
 import { serverClient } from '@/lib/supabase';
 import { SKILLS, type Media } from '@/lib/seed';
 import { Avatar } from '@/components/Avatar';
@@ -22,7 +22,8 @@ const isHiggs = (u: string) => /higgsfield/.test(u);
 export default async function RecipePage({ params }: { params: Promise<{ id: string }> }) {
   const x = await getRecipe((await params).id);
   if (!x) notFound();
-  const [{ names, avatars }, st] = await Promise.all([profileMeta([x.author]), settings()]);
+  const [{ names, avatars }, st, c] = await Promise.all([profileMeta([x.author]), settings(), counts()]);
+  const ddk = c.ddk[x.id] || 0;
   const sb = await serverClient();
   let tries: { m: Media; by: string; name: string }[] = [];
   if (sb) {
@@ -47,6 +48,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           </div>
           <Carousel medias={x.medias} firstIsOriginal={x.firstIsOriginal} tries={tries} />
           <h1>{x.title}</h1>
+          {ddk > 0 && <div className="ddkline"><b>{ddk.toLocaleString()}</b> 딸깍</div>}
           <OwnerStats rid={x.id} authorId={x.authorId} official={x.official} tries={tries.length} />
           {skills.map((s) => <Link key={s!.id} className="skchip" href={'/skills/' + s!.id}>쓰는 스킬 · {s!.r.split('/')[1]}</Link>)}
 
