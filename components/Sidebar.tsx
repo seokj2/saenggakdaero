@@ -13,7 +13,7 @@ export default function Sidebar({ stars, growth, updated, hot }: {
           <div className="b">
             <ol className="hot">
               {hot.slice(0, 8).map((x, k) => (
-                <li key={x.href}><Link href={x.href}><span className="n mono">{k + 1}</span><span><span className={'hk ' + x.kind}>{x.kind === 'recipe' ? 'Prompt' : '스킬'}</span>{x.title}</span><span className="hm">{x.metric}</span></Link></li>
+                <li key={x.href}><Link href={x.href}><span className="n mono">{k + 1}</span><span><span className={'hk ' + x.kind}>{x.kind === 'recipe' ? 'ㄸㄲ' : '스킬'}</span>{x.title}</span><span className="hm">{x.metric}</span></Link></li>
               ))}
             </ol>
           </div>

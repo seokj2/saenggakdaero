@@ -26,7 +26,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
             <div>
               <h1>{p.name}</h1>
               <div className="handle">@{handle}</div>
-              <div className="stats"><span><b>{rs.length}</b> Prompt</span><span><b>{c.followers[handle] || 0}</b> 팔로워</span><span><b>{ddk}</b> 딸깍</span></div>
+              <div className="stats"><span><b>{rs.length}</b> ㄸㄲ</span><span><b>{c.followers[handle] || 0}</b> 팔로워</span><span><b>{ddk}</b> 딸깍</span></div>
             </div>
           </div>
           {p.bio && <p style={{ margin: '12px 0 0' }}>{p.bio}</p>}
@@ -40,7 +40,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
           </div>
           <ProfileEdit id={p.id} name={p.name} bio={p.bio} skill={p.skill} insta={p.insta || ''} verified={!!p.insta_verified} />
           <div className="thumbs" style={{ marginTop: 16 }}>
-            {rs.length ? rs.map((x) => <Thumb key={x.id} x={x} />) : <p style={{ margin: 0 }}>아직 올린 Prompt가 없어요.</p>}
+            {rs.length ? rs.map((x) => <Thumb key={x.id} x={x} />) : <p style={{ margin: 0 }}>아직 올린 ㄸㄲ이 없어요.</p>}
           </div>
         </div>
       </div></section></div>

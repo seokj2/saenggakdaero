@@ -84,7 +84,7 @@ function Upload() {
         <div className="crumb"><Link href="/">홈</Link> › 올리기</div>
         <h1>올리기</h1>
         <div className="cats" style={{ margin: '0 0 14px' }}>
-          <button aria-pressed={mode === 'recipe'} onClick={() => setMode('recipe')}>Prompt</button>
+          <button aria-pressed={mode === 'recipe'} onClick={() => setMode('recipe')}>ㄸㄲ</button>
           <button aria-pressed={mode === 'skill'} onClick={() => setMode('skill')}>스킬 소개</button>
         </div>
         <form className="sh" onSubmit={submit} noValidate>

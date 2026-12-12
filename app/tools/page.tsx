@@ -16,7 +16,7 @@ export default async function Tools() {
         <div className="b">
           <Link className="selfc" href="/connect">
             <Mark size={44} />
-            <span><b>딸깍</b><small>Claude에서 Prompt와 스킬을 바로 찾고, 내 Prompt를 올려요</small></span>
+            <span><b>딸깍</b><small>Claude에서 ㄸㄲ과 스킬을 바로 찾고, 내 ㄸㄲ을 올려요</small></span>
             <span className="go">연결하기</span>
           </Link>
           <ToolGrid tools={TOOLS} logos={st.logos} />

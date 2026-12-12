@@ -10,7 +10,7 @@ export default function Menu() {
   return (
     <div className="menu pad">
       <nav className="wrap">
-        <Link href="/">Prompt</Link>
+        <Link href="/">프롬프트 ㄸㄲ</Link>
         <Link href="/skills">스킬순위</Link>
         <Link href="/tools">도구 연결</Link>
         <Link href="/creators">크리에이터</Link>

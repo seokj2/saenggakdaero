@@ -11,7 +11,7 @@ export type Recipe = {
   category: string;
   kind: 'recipe' | 'skill';
   author: string; // handle
-  authorId?: string; // 회원 Prompt만
+  authorId?: string; // 회원 프롬프트만
   medias: Media[];
   prompt: string;
   ai: string[];
@@ -23,7 +23,7 @@ export type Recipe = {
   isNew?: boolean;
   createdAt: number;
   official: boolean;
-  // 공식 Prompt 전용
+  // 공식 프롬프트 전용
   prep?: Prep[];
   fill?: Fill[];
   base?: string;

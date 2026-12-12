@@ -5,7 +5,7 @@ import Menu from '@/components/Menu';
 
 export const metadata: Metadata = {
   title: '딸깍',
-  description: 'AI로 만든 결과물과 그 프롬프트를 나누는 곳. Prompt, 스킬 순위, 도구 연결.',
+  description: 'AI로 만든 결과물과 그 프롬프트를 나누는 곳. 프롬프트, 스킬 순위, 도구 연결.',
   openGraph: { title: '딸깍', description: 'AI로 만든 결과물과 그 프롬프트를 나누는 곳', locale: 'ko_KR', type: 'website' },
 };
 
