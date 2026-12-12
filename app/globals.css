@@ -671,3 +671,4 @@ pre.p{background:var(--bar2)}
 footer{border:0}
 .th .im.ph{display:flex;align-items:center;justify-content:center;aspect-ratio:4/5;color:#9ca3af;font-size:13px;font-weight:700}
 .crumb{display:none!important}
+.prof .th,.dt .th{background:none}
