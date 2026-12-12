@@ -2,6 +2,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
 export async function middleware(req: NextRequest) {
+  // Vercel이 자동으로 만든 팀 이름 주소로 들어오면 대표 주소로 보내요
+  if (req.headers.get('host') === 'saenggakdaero-milhouse3.vercel.app') {
+    const to = new URL(req.nextUrl.pathname + req.nextUrl.search, 'https://saenggakdaero.vercel.app');
+    return NextResponse.redirect(to, 308);
+  }
   let res = NextResponse.next({ request: req });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return res;
