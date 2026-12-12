@@ -5,6 +5,7 @@ import { Suspense, useState } from 'react';
 import { useMe } from '@/lib/useMe';
 import { Avatar } from './Avatar';
 import { Mark } from './Mark';
+import { Wordmark } from './Wordmark';
 
 function Search() {
   const router = useRouter();
@@ -42,7 +43,7 @@ export default function Header() {
   return (
     <header className="pad">
       <div className="wrap hd">
-        <Link className="logo" href="/" aria-label="딸깍 TTALKKAK"><Mark />TTALKKAK</Link>
+        <Link className="logo" href="/" aria-label="딸깍 TTALKKAK"><Mark /><Wordmark height={26} /></Link>
         <Suspense fallback={<form id="sf" />}><Search /></Suspense>
         <Me />
       </div>
