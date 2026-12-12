@@ -1,4 +1,4 @@
-// 딸깍연구소 Claude 연결 (MCP, Streamable HTTP, 상태 없이 JSON 응답)
+// 딸깍 Claude 연결 (MCP, Streamable HTTP, 상태 없이 JSON 응답)
 // Claude가 크리에이터 대신 레시피를 찾고, 올리고, 고치고, 숫자를 볼 수 있어요.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { OFFICIAL, findSkills, installCmd, tryPrompt } from '@/lib/seed';
@@ -27,14 +27,14 @@ const TOOLS = [
   {
     name: 'search_recipes',
     title: '레시피 검색',
-    description: '딸깍연구소에서 프롬프트 레시피를 찾아요. 검색어는 한국어로.',
+    description: '딸깍에서 프롬프트 레시피를 찾아요. 검색어는 한국어로.',
     inputSchema: { type: 'object', properties: { query: { type: 'string', description: '찾을 말 (예: GTA 사진, 3D 쇼츠)' } }, required: ['query'] },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: 'find_for_task',
     title: '하려는 일에 맞는 레시피·스킬 찾기',
-    description: '사용자가 하려는 일(예: 유튜브 썸네일, 발표자료, 3D 쇼츠)에 맞는 딸깍연구소 레시피와 GitHub 스킬을 찾아줘요. 사용자가 무언가를 만들거나 자동화하려고 할 때 먼저 불러서, 검증된 프롬프트나 스킬이 있으면 그걸 바탕으로 도와주세요. 한국어로 물어보세요.',
+    description: '사용자가 하려는 일(예: 유튜브 썸네일, 발표자료, 3D 쇼츠)에 맞는 딸깍 레시피와 GitHub 스킬을 찾아줘요. 사용자가 무언가를 만들거나 자동화하려고 할 때 먼저 불러서, 검증된 프롬프트나 스킬이 있으면 그걸 바탕으로 도와주세요. 한국어로 물어보세요.',
     inputSchema: { type: 'object', properties: { task: { type: 'string', description: '하려는 일을 짧게 (예: 내 사진을 게임 화면으로, 회의록 정리 자동화)' } }, required: ['task'] },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
@@ -131,8 +131,8 @@ async function call(name: string, a: Args, c: Ctx) {
       install: k.sk.slice(0, 3).map(([sk]) => installCmd(k, sk)),
       try_without_install: tryPrompt(k, task),
     }));
-    if (!recipes.length && !skills.length) return text({ found: false, note: '딸깍연구소에 딱 맞는 레시피나 스킬이 아직 없어요. 평소처럼 직접 도와주세요.' });
-    return text({ recipes, skills, note: '사용자에게 찾은 것을 짧게 알려주고, 원하면 바로 그 방식으로 진행하세요. 출처로 딸깍연구소 링크를 함께 보여주세요.' });
+    if (!recipes.length && !skills.length) return text({ found: false, note: '딸깍에 딱 맞는 레시피나 스킬이 아직 없어요. 평소처럼 직접 도와주세요.' });
+    return text({ recipes, skills, note: '사용자에게 찾은 것을 짧게 알려주고, 원하면 바로 그 방식으로 진행하세요. 출처로 딸깍 링크를 함께 보여주세요.' });
   }
   if (name === 'get_recipe') {
     const id = str(a.id, 40);
@@ -240,15 +240,15 @@ export async function POST(req: Request) {
       reply({
         protocolVersion: VERSIONS.includes(want) ? want : VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'ttalkkak-lab', title: '딸깍연구소', version: '0.2.0', websiteUrl: ctx.base, icons: [{ src: ctx.base + '/logo-512.png', mimeType: 'image/png', sizes: ['512x512'] }, { src: ctx.base + '/logo.svg', mimeType: 'image/svg+xml', sizes: ['any'] }] },
-        instructions: '딸깍연구소는 AI 결과물과 프롬프트를 나누는 한국어 사이트예요. 사용자가 무언가를 만들거나 자동화하려 하면 find_for_task 로 맞는 레시피와 스킬이 있는지 먼저 찾아보세요. 레시피를 올리기 전에는 제목과 프롬프트를 사용자에게 보여주고 확인받으세요. 결과 사진·영상은 upload_url 에서 사용자가 직접 올려요.',
+        serverInfo: { name: 'ttalkkak', title: '딸깍', version: '0.2.0', websiteUrl: ctx.base, icons: [{ src: ctx.base + '/logo-512.png', mimeType: 'image/png', sizes: ['512x512'] }, { src: ctx.base + '/logo.svg', mimeType: 'image/svg+xml', sizes: ['any'] }] },
+        instructions: '딸깍은 AI 결과물과 프롬프트를 나누는 한국어 사이트예요. 사용자가 무언가를 만들거나 자동화하려 하면 find_for_task 로 맞는 레시피와 스킬이 있는지 먼저 찾아보세요. 레시피를 올리기 전에는 제목과 프롬프트를 사용자에게 보여주고 확인받으세요. 결과 사진·영상은 upload_url 에서 사용자가 직접 올려요.',
       });
     } else if (m.method === 'ping') reply({});
     else if (m.method === 'tools/list') reply({ tools: TOOLS });
     else if (m.method === 'tools/call') {
       const name = String(m.params?.name || '');
       if (!ctx.handle && !['search_recipes', 'get_recipe', 'find_for_task'].includes(name))
-        reply(fail(`딸깍연구소에서 아이디를 먼저 정해 주세요: ${ctx.base}/welcome`));
+        reply(fail(`딸깍에서 아이디를 먼저 정해 주세요: ${ctx.base}/welcome`));
       else {
         try { reply(await call(name, (m.params?.arguments as Args) || {}, ctx)); }
         catch { reply(fail('처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.')); }

@@ -4,9 +4,9 @@ import Header from '@/components/Header';
 import Menu from '@/components/Menu';
 
 export const metadata: Metadata = {
-  title: '딸깍연구소',
+  title: '딸깍',
   description: 'AI로 만든 결과물과 그 프롬프트를 나누는 곳. 프롬프트 레시피, 스킬 순위, 도구 연결.',
-  openGraph: { title: '딸깍연구소', description: 'AI로 만든 결과물과 그 프롬프트를 나누는 곳', locale: 'ko_KR', type: 'website' },
+  openGraph: { title: '딸깍', description: 'AI로 만든 결과물과 그 프롬프트를 나누는 곳', locale: 'ko_KR', type: 'website' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="pad">{children}</div>
         <footer className="pad">
           <div className="wrap">
-            <b>딸깍연구소</b> · Anthropic, OpenAI와 관련 없는 독립 프로젝트 · <a href="/privacy">개인정보처리방침</a>
+            <b>딸깍</b> · Anthropic, OpenAI와 관련 없는 독립 프로젝트 · <a href="/privacy">개인정보처리방침</a>
           </div>
         </footer>
       </body>

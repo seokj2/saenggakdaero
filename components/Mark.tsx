@@ -1,4 +1,4 @@
-// 딸깍연구소 로고. bare: 배경 없이 글자만, mono: 한 가지 색(글자색)으로
+// 딸깍 로고. bare: 배경 없이 글자만, mono: 한 가지 색(글자색)으로
 export function Mark({ size = 32, bare, mono }: { size?: number; bare?: boolean; mono?: boolean }) {
   const s = { fill: 'none', strokeWidth: 34, strokeLinecap: 'butt' as const, strokeLinejoin: 'miter' as const };
   const a = mono ? 'currentColor' : '#fff', b = mono ? 'currentColor' : '#c6f432';

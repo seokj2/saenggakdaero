@@ -1,4 +1,4 @@
-# 딸깍연구소
+# 딸깍
 
 AI로 만든 결과물과 그 프롬프트를 나누는 사이트예요.
 
@@ -36,7 +36,7 @@ AI로 만든 결과물과 그 프롬프트를 나누는 사이트예요.
 
 ### 3. 구글 로그인
 
-1. https://console.cloud.google.com → API 및 서비스 → **OAuth 동의 화면** 설정 (외부, 앱 이름 "딸깍연구소").
+1. https://console.cloud.google.com → API 및 서비스 → **OAuth 동의 화면** 설정 (외부, 앱 이름 "딸깍").
 2. **사용자 인증 정보 → OAuth 클라이언트 ID → 웹 애플리케이션**.
    승인된 리디렉션 URI: `https://<프로젝트ID>.supabase.co/auth/v1/callback`
 3. 클라이언트 ID와 보안 비밀을 Supabase **Authentication → Providers → Google**에 넣어요.
@@ -65,7 +65,7 @@ GitHub → Settings → Developer settings → **Fine-grained tokens** → Gener
    ```sql
    update public.profiles set is_admin = true where handle = 'junseok';
    ```
-3. 이제 오른쪽 위가 "딸깍연구소"로 보이고, 도구 연결에서 로고를 올릴 수 있어요. 공식 레시피의 숫자도 보여요.
+3. 이제 오른쪽 위가 "딸깍"로 보이고, 도구 연결에서 로고를 올릴 수 있어요. 공식 레시피의 숫자도 보여요.
 
 ### 7. 사이트 추천 링크 (선택)
 
@@ -117,5 +117,5 @@ Supabase 값이 없어도 공식 레시피, 스킬 순위, 도구 연결은 보�
 | `/skills`, `/skills/<id>` | 스킬 순위, 스킬 상세 |
 | `/tools`, `/tools/<id>` | 도구 연결 |
 | `/upload` | 레시피·스킬 소개 올리기 |
-| `/connect` | Claude에 딸깍연구소 연결하는 법 |
+| `/connect` | Claude에 딸깍 연결하는 법 |
 | `/api/mcp` | Claude 연결 주소 |

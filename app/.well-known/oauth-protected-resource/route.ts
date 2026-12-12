@@ -7,7 +7,7 @@ export function GET(req: Request) {
       resource: `${base}/api/mcp`,
       authorization_servers: [`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1`],
       bearer_methods_supported: ['header'],
-      resource_name: '딸깍연구소',
+      resource_name: '딸깍',
     },
     { headers: { 'access-control-allow-origin': '*' } },
   );

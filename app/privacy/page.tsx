@@ -1,4 +1,4 @@
-export const metadata = { title: '개인정보처리방침 · 딸깍연구소' };
+export const metadata = { title: '개인정보처리방침 · 딸깍' };
 
 // 문의 이메일: 전용 메일이 생기면 여기에 넣어요
 const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || '';
@@ -9,7 +9,7 @@ export default function Privacy() {
       <section className="mod dt"><div className="b">
         <h1>개인정보처리방침</h1>
         <p className="lmeta">시행일 2026년 12월 12일</p>
-        <p>딸깍연구소(이하 &lsquo;사이트&rsquo;)는 회원의 개인정보를 아래와 같이 처리해요.</p>
+        <p>딸깍(이하 &lsquo;사이트&rsquo;)는 회원의 개인정보를 아래와 같이 처리해요.</p>
 
         <h2>1. 수집하는 정보</h2>
         <table className="tb"><tbody>
@@ -45,7 +45,7 @@ export default function Privacy() {
         <ul>
           <li>내 페이지 &rarr; 프로필 편집에서 언제든 정보를 고칠 수 있어요.</li>
           <li>내 페이지 &rarr; 프로필 편집 맨 아래 <b>회원 탈퇴</b>를 누르면 계정과 올린 내용이 모두 지워져요.</li>
-          <li>인스타그램 연결만 끊고 싶으면 인스타그램 앱의 설정 &rarr; 앱 및 웹사이트에서 딸깍연구소를 삭제하면 돼요. 사이트에 남은 인스타그램 정보도 함께 지워요.</li>
+          <li>인스타그램 연결만 끊고 싶으면 인스타그램 앱의 설정 &rarr; 앱 및 웹사이트에서 딸깍을 삭제하면 돼요. 사이트에 남은 인스타그램 정보도 함께 지워요.</li>
           {CONTACT && <li>직접 처리하기 어려우면 아래 이메일로 요청해 주세요.</li>}
         </ul>
 

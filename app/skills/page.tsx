@@ -3,7 +3,7 @@ import SkillFinder from '@/components/SkillFinder';
 import { starData } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '스킬 순위 · 딸깍연구소' };
+export const metadata = { title: '스킬 순위 · 딸깍' };
 
 export default async function Skills() {
   const sd = await starData();

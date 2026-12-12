@@ -42,7 +42,7 @@ export default function Header() {
   return (
     <header className="pad">
       <div className="wrap hd">
-        <Link className="logo" href="/"><Mark />딸깍연구소</Link>
+        <Link className="logo" href="/" aria-label="딸깍 TTALKKAK"><Mark />TTALKKAK</Link>
         <Suspense fallback={<form id="sf" />}><Search /></Suspense>
         <Me />
       </div>

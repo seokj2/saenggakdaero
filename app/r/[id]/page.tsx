@@ -12,9 +12,9 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const x = await getRecipe((await params).id);
-  if (!x) return { title: '딸깍연구소' };
+  if (!x) return { title: '딸깍' };
   const img = x.medias.find((m) => !m.video)?.src || x.medias[0]?.poster;
-  return { title: x.title + ' · 딸깍연구소', openGraph: { title: x.title, images: img ? [img] : undefined } };
+  return { title: x.title + ' · 딸깍', openGraph: { title: x.title, images: img ? [img] : undefined } };
 }
 
 const isHiggs = (u: string) => /higgsfield/.test(u);

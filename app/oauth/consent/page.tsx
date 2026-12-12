@@ -44,7 +44,7 @@ function Consent() {
             <span className="lmark"><Mark size={56} /></span>
           </div>
           <h1>{app} 연결</h1>
-          <p className="lead"><b>{app}</b>에서 내 딸깍연구소 계정으로</p>
+          <p className="lead"><b>{app}</b>에서 내 딸깍 계정으로</p>
           <ul className="perm">
             <li>레시피 찾고 읽기</li>
             <li>내 이름으로 레시피 올리고 고치기</li>
