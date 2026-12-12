@@ -462,3 +462,12 @@ header #sf button:hover svg{transform:translateY(-1px)}
 .legal p,.legal li{font-size:15px;line-height:1.7}
 .legal .tb th{white-space:nowrap;text-align:left;vertical-align:top;padding-right:16px}
 .skic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#16181d;color:#c6f432;font-size:11px;font-weight:700;flex:none}
+.ch{font-size:14px;margin:6px 0 8px}
+.gb .cmd{margin-bottom:6px}
+.gb .cmd span{flex:1;min-width:0;font-size:14px}
+.selfc{display:flex;align-items:center;gap:14px;padding:14px 16px;margin-bottom:14px;border-radius:12px;background:#16181d;color:#fff}
+.selfc:hover{text-decoration:none}
+.selfc svg{border-radius:10px;flex:none}
+.selfc span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.selfc small{color:#a9aeb8;font-size:13px}
+.selfc .go{margin-left:auto;flex:none;background:#c6f432;color:#16181d;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px}
