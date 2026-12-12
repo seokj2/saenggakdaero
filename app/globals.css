@@ -707,3 +707,6 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .sh-cap b{color:#fff;font-size:17px;font-weight:800;line-height:1.4}
 .sh-go{background:#c6f432;color:#16181d!important;font-weight:800;font-size:15px;padding:12px 18px;text-decoration:none!important}
 .loginpg .lmark{display:inline-flex;background:#16181d;padding:14px 18px}
+.sh-it video{object-fit:cover}
+.shorts{scrollbar-width:none;background:#000}.shorts::-webkit-scrollbar{display:none}
+.sh-x{background:rgba(0,0,0,.45);border-radius:50%!important}
