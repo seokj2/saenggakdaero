@@ -136,7 +136,7 @@ export function FollowButton({ target }: { target: string }) {
   );
 }
 
-type C = { id: number; body: string; created_at: string; profiles: { handle: string; name: string } | null; author: string };
+type C = { id: number; body: string; created_at: string; profiles: { handle: string; name: string; avatar?: string | null } | null; author: string };
 const ago = (t: string) => { const d = (Date.now() - Date.parse(t)) / 1000; if (d < 60) return '방금'; if (d < 3600) return Math.floor(d / 60) + '분 전'; if (d < 86400) return Math.floor(d / 3600) + '시간 전'; if (d < 604800) return Math.floor(d / 86400) + '일 전'; const D = new Date(t); return `${D.getMonth() + 1}월 ${D.getDate()}일`; };
 
 export function Comments({ rid }: { rid: string }) {
@@ -144,7 +144,7 @@ export function Comments({ rid }: { rid: string }) {
   const [list, setList] = useState<C[]>([]);
   const [t, setT] = useState('');
   const [err, setErr] = useState('');
-  const load = () => browserClient()?.from('comments').select('id,body,created_at,author,profiles(handle,name)').eq('recipe_id', rid).order('created_at')
+  const load = () => browserClient()?.from('comments').select('id,body,created_at,author,profiles(handle,name,avatar)').eq('recipe_id', rid).order('created_at')
     .then(({ data }) => setList((data as unknown as C[]) || []));
   useEffect(() => { load(); }, [rid]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
@@ -152,7 +152,7 @@ export function Comments({ rid }: { rid: string }) {
       <h3>댓글 <span className="mono" style={{ color: 'var(--rk)' }}>{list.length}</span></h3>
       {list.length ? list.map((c) => (
         <div className="cm" key={c.id}>
-          <Link href={'/u/' + (c.profiles?.handle || '')}><Avatar k={c.profiles?.handle || ''} name={c.profiles?.name || '?'} /></Link>
+          <Link href={'/u/' + (c.profiles?.handle || '')}><Avatar k={c.profiles?.handle || ''} name={c.profiles?.name || '?'} src={c.profiles?.avatar} /></Link>
           <div>
             <Link className="cn" href={'/u/' + (c.profiles?.handle || '')}>{c.profiles?.name || '회원'}</Link> <span className="ct">{ago(c.created_at)}</span>
             {me && me.id === c.author && <button className="cdel" onClick={async () => { await browserClient()?.from('comments').delete().eq('id', c.id); load(); }}>삭제</button>}

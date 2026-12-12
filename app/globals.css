@@ -414,3 +414,7 @@ header .mebtn .av{background:#c6f432;color:#16181d}
 header #sf button{white-space:nowrap}
 @media(max-width:600px){header #sf input{padding:8px 10px;font-size:15px}header #sf button{padding:0 10px}.authbtns{gap:4px}.authbtns a{padding:0 10px}}
 @media(max-width:460px){header .logo{font-size:0;gap:0}}
+img.av{object-fit:cover;background:var(--bar2)}
+.pav{display:flex;align-items:center;gap:12px;margin:4px 0 8px}
+.pav label{cursor:pointer;color:var(--link);font-weight:700;font-size:14px}
+.pavdel{border:0;background:none;color:var(--mute);font-size:13px;padding:0;min-height:0}

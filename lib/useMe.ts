@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { browserClient } from './supabase';
 
-export type Me = { id: string; handle: string; name: string; isAdmin: boolean } | null;
+export type Me = { id: string; handle: string; name: string; isAdmin: boolean; avatar?: string | null } | null;
 
 let cache: Promise<Me> | null = null;
 
@@ -11,9 +11,9 @@ async function load(): Promise<Me> {
   if (!sb) return null;
   const { data } = await sb.auth.getUser();
   if (!data.user) return null;
-  const { data: p } = await sb.from('profiles').select('handle,name,is_admin').eq('id', data.user.id).maybeSingle();
+  const { data: p } = await sb.from('profiles').select('handle,name,is_admin,avatar').eq('id', data.user.id).maybeSingle();
   if (!p) return { id: data.user.id, handle: '', name: '', isAdmin: false };
-  return { id: data.user.id, handle: p.handle, name: p.name, isAdmin: !!p.is_admin };
+  return { id: data.user.id, handle: p.handle, name: p.name, isAdmin: !!p.is_admin, avatar: p.avatar };
 }
 
 export function useMe() {

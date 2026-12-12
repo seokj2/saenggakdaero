@@ -21,7 +21,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
         <div className="crumb"><Link href="/">홈</Link> › <Link href="/creators">크리에이터</Link> › {p.name}</div>
         <div className="prof">
           <div className="phd">
-            <Avatar k={handle} name={p.name} big />
+            <Avatar k={handle} name={p.name} big src={p.avatar} />
             <div>
               <h1>{p.name}</h1>
               <div className="handle">@{handle}</div>
@@ -37,7 +37,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
               <a href={'https://www.instagram.com/' + p.insta + '/'} target="_blank" rel="noopener" style={{ alignSelf: 'center' }}>@{p.insta} ↗</a>
             </>}
           </div>
-          <ProfileEdit id={p.id} name={p.name} bio={p.bio} skill={p.skill} insta={p.insta || ''} />
+          <ProfileEdit id={p.id} name={p.name} bio={p.bio} skill={p.skill} insta={p.insta || ''} avatar={p.avatar} />
           <div className="thumbs" style={{ marginTop: 16 }}>
             {rs.length ? rs.map((x) => <Thumb key={x.id} x={x} />) : <p style={{ margin: 0 }}>아직 올린 레시피가 없어요.</p>}
           </div>

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { getRecipe, okMedia, profileNames, settings } from '@/lib/db';
+import { getRecipe, okMedia, profileMeta, settings } from '@/lib/db';
 import { serverClient } from '@/lib/supabase';
 import { SKILLS, type Media } from '@/lib/seed';
 import { Avatar } from '@/components/Avatar';
@@ -22,7 +22,7 @@ const isHiggs = (u: string) => /higgsfield/.test(u);
 export default async function RecipePage({ params }: { params: Promise<{ id: string }> }) {
   const x = await getRecipe((await params).id);
   if (!x) notFound();
-  const [names, st] = await Promise.all([profileNames([x.author]), settings()]);
+  const [{ names, avatars }, st] = await Promise.all([profileMeta([x.author]), settings()]);
   const sb = await serverClient();
   let tries: { m: Media; by: string; name: string }[] = [];
   if (sb) {
@@ -42,7 +42,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
         <div className="crumb"><Link href="/">홈</Link> › <Link href="/">레시피</Link> › {x.title}</div>
         <div className="post">
           <div className="ph">
-            <Link className="who" href={'/u/' + x.author}><Avatar k={x.author} name={name} /><b>{name}</b></Link>
+            <Link className="who" href={'/u/' + x.author}><Avatar k={x.author} name={name} src={avatars[x.author]} /><b>{name}</b></Link>
             <FollowButton target={x.author} />
           </div>
           <Carousel medias={x.medias} firstIsOriginal={x.firstIsOriginal} tries={tries} />

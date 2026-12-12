@@ -52,7 +52,7 @@ export type Skill = {
 };
 
 export type Tool = { id: string; n: string; j: string; w: string; pay: string; s: string; first: string };
-export type Creator = { handle: string; name: string; skill: string; bio: string; insta?: string; id?: string };
+export type Creator = { handle: string; name: string; skill: string; bio: string; insta?: string; id?: string; avatar?: string | null };
 
 type SeedRecipe = {
   id: string; t: string; c: string; author: string; medias?: Media[]; p?: string; ai?: string[]; photo?: boolean;

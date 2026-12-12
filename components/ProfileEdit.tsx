@@ -1,12 +1,15 @@
 'use client';
 import { useState } from 'react';
 import { browserClient } from '@/lib/supabase';
-import { useMe } from '@/lib/useMe';
+import { useMe, resetMe } from '@/lib/useMe';
+import { Avatar } from './Avatar';
 
-export default function ProfileEdit({ id, name, bio, skill, insta }: { id?: string; name: string; bio: string; skill: string; insta: string }) {
+export default function ProfileEdit({ id, name, bio, skill, insta, avatar }: { id?: string; name: string; bio: string; skill: string; insta: string; avatar?: string | null }) {
   const me = useMe();
   const [v, setV] = useState({ name, bio, skill, insta });
   const [msg, setMsg] = useState('');
+  const [av, setAv] = useState(avatar || null);
+  const [busy, setBusy] = useState(false);
   if (!me || !id || me.id !== id) return null;
   return (
     <>
@@ -22,6 +25,29 @@ export default function ProfileEdit({ id, name, bio, skill, insta }: { id?: stri
         }).eq('id', me.id);
         setMsg(error ? '저장하지 못했어요. 다시 시도해 주세요.' : '저장했어요.');
       }}>
+        <div className="pav">
+          <Avatar k={me.handle} name={v.name} big src={av} />
+          <label htmlFor="pfa">{busy ? '올리는 중…' : '사진 바꾸기'}</label>
+          <input type="file" id="pfa" accept="image/png,image/jpeg,image/webp" hidden disabled={busy} onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (!f) return;
+            setBusy(true); setMsg('');
+            try {
+              const blob = await square(f, 400);
+              const sb = browserClient()!;
+              const path = `${me.id}/avatar-${Date.now()}.jpg`;
+              const { error } = await sb.storage.from('media').upload(path, blob, { contentType: 'image/jpeg' });
+              if (error) throw error;
+              const url = sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+              const { error: e2 } = await sb.from('profiles').update({ avatar: url }).eq('id', me.id);
+              if (e2) throw e2;
+              setAv(url); resetMe(); setMsg('사진을 바꿨어요.');
+            } catch { setMsg('사진을 올리지 못했어요. 다시 시도해 주세요.'); }
+            setBusy(false);
+          }} />
+          {av && <button type="button" className="pavdel" onClick={async () => { await browserClient()!.from('profiles').update({ avatar: null }).eq('id', me.id); setAv(null); resetMe(); }}>사진 지우기</button>}
+        </div>
         <label className="f" htmlFor="pfn">이름</label>
         <input type="text" id="pfn" maxLength={30} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
         <label className="f" htmlFor="pfb">한 줄 소개</label>
@@ -36,4 +62,14 @@ export default function ProfileEdit({ id, name, bio, skill, insta }: { id?: stri
     </details>
     </>
   );
+}
+
+// 가운데를 정사각형으로 잘라 작게 줄여요 (용량 절약)
+async function square(f: File, size: number): Promise<Blob> {
+  const img = await createImageBitmap(f);
+  const s = Math.min(img.width, img.height);
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  c.getContext('2d')!.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+  return await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('blob'))), 'image/jpeg', 0.85));
 }

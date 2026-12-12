@@ -32,7 +32,7 @@ function Me() {
   const name = me.name || '내 프로필';
   return (
     <Link className="mebtn" href={handle ? '/u/' + handle : '/welcome'}>
-      <Avatar k={handle || me.id} name={name} />
+      <Avatar k={handle || me.id} name={name} src={me.avatar} />
       <span id="mename">{name}</span>
     </Link>
   );

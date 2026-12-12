@@ -172,3 +172,6 @@ grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on all tables in schema public to anon, authenticated;
 grant usage, select on all sequences in schema public to anon, authenticated;
 grant execute on all functions in schema public to anon, authenticated;
+
+-- 11. 프로필 사진 (사이트 저장소 주소만)
+alter table public.profiles add column if not exists avatar text check (avatar is null or (avatar ~ '^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/media/' and char_length(avatar) <= 300));

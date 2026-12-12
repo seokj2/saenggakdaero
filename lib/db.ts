@@ -62,22 +62,30 @@ export type Profile = Creator & { official: boolean };
 export async function getProfile(handle: string): Promise<Profile | null> {
   const sb = await serverClient();
   if (sb) {
-    const { data } = await sb.from('profiles').select('id,handle,name,bio,skill,insta').eq('handle', handle).maybeSingle();
+    const { data } = await sb.from('profiles').select('id,handle,name,bio,skill,insta,avatar').eq('handle', handle).maybeSingle();
     if (data) return { ...(data as Creator), official: CREATORS.some((c) => c.handle === handle) };
   }
   const c = CREATORS.find((x) => x.handle === handle);
   return c ? { ...c, official: true } : null;
 }
 
-export async function profileNames(handles: string[]) {
-  const map: Record<string, string> = {};
-  CREATORS.forEach((c) => (map[c.handle] = c.name));
+export async function profileMeta(handles: string[]) {
+  const names: Record<string, string> = {};
+  const avatars: Record<string, string> = {};
+  CREATORS.forEach((c) => (names[c.handle] = c.name));
   const sb = await serverClient();
   if (sb && handles.length) {
-    const { data } = await sb.from('profiles').select('handle,name').in('handle', [...new Set(handles)]);
-    (data || []).forEach((p: { handle: string; name: string }) => (map[p.handle] = p.name || p.handle));
+    const { data } = await sb.from('profiles').select('handle,name,avatar').in('handle', [...new Set(handles)]);
+    (data || []).forEach((p: { handle: string; name: string; avatar: string | null }) => {
+      names[p.handle] = p.name || p.handle;
+      if (p.avatar) avatars[p.handle] = p.avatar;
+    });
   }
-  return map;
+  return { names, avatars };
+}
+
+export async function profileNames(handles: string[]) {
+  return (await profileMeta(handles)).names;
 }
 
 export async function counts() {
