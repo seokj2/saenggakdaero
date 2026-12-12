@@ -26,7 +26,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
             <div>
               <h1>{p.name}</h1>
               <div className="handle">@{handle}</div>
-              <div className="stats"><span><b>{rs.length}</b> 레시피</span><span><b>{c.followers[handle] || 0}</b> 팔로워</span><span><b>{tries}</b> 따라 해본 결과</span></div>
+              <div className="stats"><span><b>{rs.length}</b> 레시피</span><span><b>{c.followers[handle] || 0}</b> 팔로워</span><span><b>{tries}</b> 인증</span></div>
             </div>
           </div>
           {p.bio && <p style={{ margin: '12px 0 0' }}>{p.bio}</p>}
