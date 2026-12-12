@@ -706,3 +706,4 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .sh-cap{position:absolute;left:0;right:0;bottom:0;padding:48px 16px calc(env(safe-area-inset-bottom,0px) + 20px);background:linear-gradient(transparent,rgba(0,0,0,.7));display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .sh-cap b{color:#fff;font-size:17px;font-weight:800;line-height:1.4}
 .sh-go{background:#c6f432;color:#16181d!important;font-weight:800;font-size:15px;padding:12px 18px;text-decoration:none!important}
+.loginpg .lmark{display:inline-flex;background:#16181d;padding:14px 18px}
