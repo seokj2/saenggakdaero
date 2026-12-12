@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { getRecipe, profileNames, settings } from '@/lib/db';
+import { getRecipe, okMedia, profileNames, settings } from '@/lib/db';
 import { serverClient } from '@/lib/supabase';
 import { SKILLS, type Media } from '@/lib/seed';
 import { Avatar } from '@/components/Avatar';
-import { AiButtons, Carousel, Comments, DeleteRecipe, FillSteps, FollowButton, OwnerMediaLink, OwnerStats, TryUpload, Viewed } from '@/components/RecipeParts';
+import { AiButtons, Carousel, Comments, DeleteRecipe, FillSteps, FollowButton, OwnerMediaLink, OwnerStats, Report, TryUpload, Viewed } from '@/components/RecipeParts';
 import Copy from '@/components/Copy';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +28,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
   if (sb) {
     const { data } = await sb.from('tries').select('media, profiles(handle,name)').eq('recipe_id', x.id).order('created_at', { ascending: false }).limit(30);
     tries = ((data || []) as unknown as { media: Media; profiles: { handle: string; name: string } | null }[])
-      .filter((t) => t.media && /^https:\/\//.test(t.media.src))
+      .filter((t) => okMedia(t.media))
       .map((t) => ({ m: t.media, by: t.profiles?.handle || '', name: t.profiles?.name || '회원' }));
   }
   const ownRef = x.refLink && x.medias.length ? x.refLink : undefined;
@@ -106,6 +106,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           <OwnerMediaLink rid={x.id} authorId={x.authorId} empty={!x.medias.length} />
           <TryUpload rid={x.id} count={tries.length} />
           <Comments rid={x.id} />
+          <Report target={x.id} />
           <DeleteRecipe rid={x.id} authorId={x.authorId} />
         </div>
       </div></section></div>

@@ -4,7 +4,7 @@ import { SKILLS } from '@/lib/seed';
 
 // Vercel 크론이 하루 한 번 부름. GitHub 별 수를 가져와 저장해요.
 export async function GET(req: Request) {
-  if (process.env.CRON_SECRET && req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`)
+  if (!process.env.CRON_SECRET || req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`)
     return NextResponse.json({ ok: false }, { status: 401 });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return NextResponse.json({ ok: false, error: 'supabase env missing' }, { status: 500 });

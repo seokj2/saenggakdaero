@@ -26,7 +26,7 @@ create table if not exists public.recipes (
   first_is_original boolean not null default false,
   skill_id text,
   ref_link text check (ref_link is null or ref_link ~ '^https://'),
-  medias jsonb not null default '[]'::jsonb,
+  medias jsonb not null default '[]'::jsonb check (jsonb_typeof(medias) = 'array' and jsonb_array_length(medias) <= 6),
   created_at timestamptz not null default now()
 );
 create index if not exists recipes_author_idx on public.recipes(author);
@@ -125,24 +125,26 @@ create policy "recipes write own" on public.recipes for all using (author = auth
 create policy "tries write own" on public.tries for all using (author = auth.uid()) with check (author = auth.uid());
 create policy "comments write own" on public.comments for all using (author = auth.uid()) with check (author = auth.uid());
 create policy "follows write own" on public.follows for all using (follower = auth.uid()) with check (follower = auth.uid());
+create policy "recipes admin delete" on public.recipes for delete using (public.is_admin());
+create policy "comments admin delete" on public.comments for delete using (public.is_admin());
+create policy "tries admin delete" on public.tries for delete using (public.is_admin());
 create policy "settings admin" on public.site_settings for all using (public.is_admin()) with check (public.is_admin());
 
 -- 숫자 기록: 아무나 남길 수 있고, 읽기는 레시피 주인(공식 레시피는 운영자)만
-create policy "events insert" on public.recipe_events for insert with check (true);
 create policy "events read owner" on public.recipe_events for select using (
   exists (select 1 from public.recipes r where r.id = recipe_id and r.author = auth.uid())
   or (public.is_admin() and not exists (select 1 from public.recipes r where r.id = recipe_id))
 );
 
 -- 결과물 파일 저장소 (공개 읽기, 회원은 자기 폴더에만 올리기, 운영자는 logos 폴더)
-insert into storage.buckets (id, name, public, file_size_limit)
-values ('media', 'media', true, 33554432)
-on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('media', 'media', true, 33554432, array['image/png','image/jpeg','image/webp','image/gif','image/svg+xml','video/mp4','video/webm'])
+on conflict (id) do update set allowed_mime_types = excluded.allowed_mime_types, file_size_limit = excluded.file_size_limit;
 
 create policy "media read" on storage.objects for select using (bucket_id = 'media');
 create policy "media upload own" on storage.objects for insert to authenticated with check (
   bucket_id = 'media' and (
-    (storage.foldername(name))[1] = auth.uid()::text
+    ((storage.foldername(name))[1] = auth.uid()::text and lower(storage.extension(name)) in ('png','jpg','jpeg','webp','gif','mp4','webm'))
     or ((storage.foldername(name))[1] = 'logos' and public.is_admin())
   )
 );
@@ -152,3 +154,15 @@ create policy "media delete own" on storage.objects for delete to authenticated 
 
 -- 9. 수정 프롬프트 표 ("이럴 때 → 이렇게 보내세요")
 alter table public.recipes add column if not exists fixes jsonb not null default '[]'::jsonb;
+
+-- 10. 신고 (운영자만 읽음)
+create table if not exists public.reports (
+  id bigserial primary key,
+  target text not null check (char_length(target) <= 60),
+  reason text not null check (char_length(reason) between 1 and 300),
+  reporter uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.reports enable row level security;
+create policy "reports insert own" on public.reports for insert with check (reporter = auth.uid());
+create policy "reports admin read" on public.reports for select using (public.is_admin());

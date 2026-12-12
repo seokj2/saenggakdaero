@@ -7,8 +7,10 @@ type Row = {
   created_at: string; profiles?: { handle: string } | null;
 };
 
-const okMedia = (m: unknown): m is Media =>
-  !!m && typeof (m as Media).src === 'string' && /^https:\/\//.test((m as Media).src);
+const STORE = (process.env.NEXT_PUBLIC_SUPABASE_URL || '') + '/storage/v1/object/public/media/';
+// 우리 저장소에 올라간 파일만 보여줌 (외부 이미지·추적 픽셀 차단)
+export const okMedia = (m: unknown): m is Media =>
+  !!m && typeof (m as Media).src === 'string' && !!STORE && (m as Media).src.startsWith(STORE) && !/["'<>\s]/.test((m as Media).src);
 
 export function fromRow(r: Row): Recipe {
   return {

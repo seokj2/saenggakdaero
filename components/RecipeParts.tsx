@@ -217,13 +217,13 @@ export function TryUpload({ rid, count }: { rid: string; count: number }) {
 export function DeleteRecipe({ rid, authorId }: { rid: string; authorId?: string }) {
   const me = useMe();
   const [ask, setAsk] = useState(false);
-  if (!me || !authorId || me.id !== authorId) return null;
+  if (!me || !authorId || (me.id !== authorId && !me.isAdmin)) return null;
   return (
     <div className="acts" style={{ marginTop: 18 }}>
       <button onClick={async () => {
         if (!ask) { setAsk(true); return; }
         await browserClient()?.from('recipes').delete().eq('id', rid);
-        location.href = '/u/' + me.handle;
+        location.href = me.id === authorId ? '/u/' + me.handle : '/';
       }}>{ask ? '정말 지울까요?' : '이 레시피 지우기'}</button>
     </div>
   );
@@ -233,4 +233,25 @@ export function OwnerMediaLink({ rid, authorId, empty }: { rid: string; authorId
   const me = useMe();
   if (!me || !authorId || me.id !== authorId) return null;
   return <p style={{ marginTop: 16 }}><Link className="btn" href={`/r/${rid}/media`}>{empty ? '결과물 올리기' : '결과물 추가·빼기'}</Link></p>;
+}
+
+export function Report({ target }: { target: string }) {
+  const me = useMe();
+  const [open, setOpen] = useState(false);
+  const [t, setT] = useState('');
+  const [done, setDone] = useState('');
+  if (!me) return null;
+  if (done) return <p className="note">{done}</p>;
+  return open ? (
+    <form className="cmf" onSubmit={async (e) => {
+      e.preventDefault();
+      if (!t.trim()) return;
+      const { error } = await browserClient()!.from('reports').insert({ target, reason: t.trim().slice(0, 300), reporter: me.id });
+      setDone(error ? '신고하지 못했어요. 다시 시도해 주세요.' : '신고했어요. 운영자가 확인할게요.');
+    }}>
+      <label htmlFor="rp" style={{ position: 'absolute', left: -9999 }}>신고 이유</label>
+      <input id="rp" value={t} onChange={(e) => setT(e.target.value)} maxLength={300} placeholder="신고 이유 (예: 내 사진을 허락 없이 씀)" />
+      <button type="submit">신고</button>
+    </form>
+  ) : <p style={{ marginTop: 18 }}><button type="button" className="cdel" onClick={() => setOpen(true)}>신고하기</button></p>;
 }
