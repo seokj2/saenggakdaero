@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { CATS, type Recipe } from '@/lib/seed';
+import { CATS, SKILLS, findSkills, type Recipe } from '@/lib/seed';
 import Thumb from './Thumb';
 import { Avatar } from './Avatar';
 
@@ -11,6 +11,7 @@ export default function Feed({ list, names, ddk = {} }: { list: Recipe[]; names:
   const q = (useSearchParams().get('q') || '').trim().toLowerCase();
   const shown = list.filter((x) => (cat === '전체' || x.category === cat) &&
     (!q || (x.title + x.category + x.prompt + (names[x.author] || '')).toLowerCase().includes(q)));
+  const skills = q ? [...new Map([...SKILLS.filter((k) => (k.ko + ' ' + k.r).toLowerCase().includes(q)), ...findSkills(q, {})].map((k) => [k.id, k])).values()].slice(0, 4) : [];
   const people = q ? Object.entries(names).filter(([h, n]) => (n + h).toLowerCase().includes(q)).slice(0, 8) : [];
   return (
     <section className="mod" id="recipes">
@@ -22,6 +23,11 @@ export default function Feed({ list, names, ddk = {} }: { list: Recipe[]; names:
         {!!people.length && (
           <div className="uhits">
             {people.map(([h, n]) => <Link key={h} href={'/u/' + h}><Avatar k={h} name={n} /><span><b>{n}</b><small>@{h}</small></span></Link>)}
+          </div>
+        )}
+        {!!skills.length && (
+          <div className="uhits">
+            {skills.map((k) => <Link key={k.id} href={'/skills/' + k.id}><span className="skic mono">스킬</span><span><b>{k.ko}</b><small>{k.r}</small></span></Link>)}
           </div>
         )}
         {shown.length ? (

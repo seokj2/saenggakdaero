@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { Recipe } from '@/lib/seed';
 import Rank from './Rank';
-import SkillFinder from './SkillFinder';
 import LoginBox from './LoginBox';
 
 export default function Sidebar({ stars, growth, updated, popular }: {
@@ -10,7 +9,6 @@ export default function Sidebar({ stars, growth, updated, popular }: {
   return (
     <aside className="col">
       <LoginBox />
-      <SkillFinder stars={stars} />
       <Rank stars={stars} growth={growth} updated={updated} />
       {!!popular.length && (
         <section className="mod">
