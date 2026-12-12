@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useMe } from '@/lib/useMe';
 import { Avatar } from './Avatar';
+import { Mark } from './Mark';
 
 function Search() {
   const router = useRouter();
@@ -36,7 +37,7 @@ export default function Header() {
   return (
     <header className="pad">
       <div className="wrap hd">
-        <Link className="logo" href="/">딸깍연구소<span>.</span></Link>
+        <Link className="logo" href="/"><Mark />딸깍연구소</Link>
         <Suspense fallback={<form id="sf" />}><Search /></Suspense>
         <Me />
       </div>
