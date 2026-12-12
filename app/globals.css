@@ -398,3 +398,7 @@ header .mebtn .av{background:#c6f432;color:#16181d}
 .narrow h1{margin:0 0 20px;font-size:24px}
 .narrow input[type=text]{width:100%}
 .btn.wide{width:100%;justify-content:center;min-height:48px;margin-top:18px;font-size:15px;border-radius:12px}
+.skel{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;padding-block:24px}
+.skel i{display:block;height:320px;border-radius:14px;background:linear-gradient(90deg,var(--bar2) 0%,var(--bg) 50%,var(--bar2) 100%);background-size:200% 100%;animation:sk 1.2s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skel i{animation:none}}
