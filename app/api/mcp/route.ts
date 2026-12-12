@@ -231,7 +231,7 @@ export async function POST(req: Request) {
       reply({
         protocolVersion: VERSIONS.includes(want) ? want : VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'saenggakdaero', title: '딸깍연구소', version: '0.1.0' },
+        serverInfo: { name: 'ttalkkak-lab', title: '딸깍연구소', version: '0.2.0', websiteUrl: ctx.base, icons: [{ src: ctx.base + '/logo-512.png', mimeType: 'image/png', sizes: ['512x512'] }, { src: ctx.base + '/logo.svg', mimeType: 'image/svg+xml', sizes: ['any'] }] },
         instructions: '딸깍연구소는 AI 결과물과 프롬프트를 나누는 한국어 사이트예요. 사용자가 무언가를 만들거나 자동화하려 하면 find_for_task 로 맞는 레시피와 스킬이 있는지 먼저 찾아보세요. 레시피를 올리기 전에는 제목과 프롬프트를 사용자에게 보여주고 확인받으세요. 결과 사진·영상은 upload_url 에서 사용자가 직접 올려요.',
       });
     } else if (m.method === 'ping') reply({});
