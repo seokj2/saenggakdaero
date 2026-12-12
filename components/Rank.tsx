@@ -11,7 +11,7 @@ export default function Rank({ stars, growth, updated, full }: {
   const hasGrowth = Object.keys(growth).length > 0;
   const val = (r: (typeof SKILLS)[number]) => (tab === 'st' ? stars[r.r] ?? r.st : growth[r.r] ?? -1);
   const list = SKILLS.filter((r) => cat === '전체' || r.cat === cat).sort((a, b) => val(b) - val(a));
-  const shown = full ? list : list.slice(0, 20);
+  const shown = full ? list : list.slice(0, 10);
   const day = updated ? new Date(updated) : null;
   return (
     <section className={'mod' + (full ? '' : ' side-rank')} id="rank">
@@ -37,7 +37,7 @@ export default function Rank({ stars, growth, updated, full }: {
             ))}
           </div>
         )}
-        {!full && list.length > 20 && <Link className="btn" href="/skills" style={{ width: '100%', justifyContent: 'center', marginTop: 8 }}>{list.length}개 전체 보기</Link>}
+        {!full && list.length > 10 && <Link className="btn" href="/skills" style={{ width: '100%', justifyContent: 'center', marginTop: 8 }}>{list.length}개 전체 보기</Link>}
         {day && <p className="note">{day.getMonth() + 1}월 {day.getDate()}일 기준</p>}
       </div>
     </section>

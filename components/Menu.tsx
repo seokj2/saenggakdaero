@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-const HIDE = ['/login', '/signup', '/welcome', '/oauth'];
+const HIDE = ['/login', '/signup', '/welcome', '/oauth', '/studio'];
 
 export default function Menu() {
   const path = usePathname() || '/';
