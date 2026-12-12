@@ -4,7 +4,7 @@ import { serverClient } from '@/lib/supabase';
 import { CREATORS } from '@/lib/seed';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '크리에이터 · 생각대로' };
+export const metadata = { title: '크리에이터 · 딸깍연구소' };
 
 export default async function Creators() {
   const [list, c] = await Promise.all([allRecipes(), counts()]);

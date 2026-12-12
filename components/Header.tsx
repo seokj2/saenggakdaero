@@ -23,7 +23,7 @@ function Me() {
   if (me === undefined) return <span className="mebtn" aria-hidden><span className="av" style={{ ['--h' as string]: 210 }}>·</span></span>;
   if (!me) return <Link className="mebtn" href="/login"><span className="av" style={{ ['--h' as string]: 210 }}>나</span><span id="mename">로그인</span></Link>;
   const handle = me.isAdmin ? 'saenggakdaero' : me.handle;
-  const name = me.isAdmin ? '생각대로' : me.name || '내 프로필';
+  const name = me.isAdmin ? '딸깍연구소' : me.name || '내 프로필';
   return (
     <Link className="mebtn" href={handle ? '/u/' + handle : '/welcome'}>
       <Avatar k={handle || me.id} name={name} />
@@ -36,7 +36,7 @@ export default function Header() {
   return (
     <header className="pad">
       <div className="wrap hd">
-        <Link className="logo" href="/">생각대로<span>.</span></Link>
+        <Link className="logo" href="/">딸깍연구소<span>.</span></Link>
         <Suspense fallback={<form id="sf" />}><Search /></Suspense>
         <Me />
       </div>

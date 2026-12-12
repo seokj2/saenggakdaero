@@ -3,7 +3,7 @@ import { settings } from '@/lib/db';
 import { TOOLS } from '@/lib/seed';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '도구 연결 · 생각대로' };
+export const metadata = { title: '도구 연결 · 딸깍연구소' };
 
 export default async function Tools() {
   const st = await settings();

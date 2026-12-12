@@ -1,4 +1,4 @@
-// 생각대로 Claude 연결 (MCP, Streamable HTTP, 상태 없이 JSON 응답)
+// 딸깍연구소 Claude 연결 (MCP, Streamable HTTP, 상태 없이 JSON 응답)
 // Claude가 크리에이터 대신 레시피를 찾고, 올리고, 고치고, 숫자를 볼 수 있어요.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { OFFICIAL } from '@/lib/seed';
@@ -26,7 +26,7 @@ const fixesOf = (v: unknown) =>
 const TOOLS = [
   {
     name: 'search_recipes',
-    description: '생각대로에서 프롬프트 레시피를 찾아요. 검색어는 한국어로.',
+    description: '딸깍연구소에서 프롬프트 레시피를 찾아요. 검색어는 한국어로.',
     inputSchema: { type: 'object', properties: { query: { type: 'string', description: '찾을 말 (예: GTA 사진, 3D 쇼츠)' } }, required: ['query'] },
     annotations: { readOnlyHint: true },
   },
@@ -210,15 +210,15 @@ export async function POST(req: Request) {
       reply({
         protocolVersion: VERSIONS.includes(want) ? want : VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'saenggakdaero', title: '생각대로', version: '0.1.0' },
-        instructions: '생각대로는 AI 결과물과 프롬프트를 나누는 한국어 사이트예요. 레시피를 올리기 전에는 제목과 프롬프트를 사용자에게 보여주고 확인받으세요. 결과 사진·영상은 upload_url 에서 사용자가 직접 올려요.',
+        serverInfo: { name: 'saenggakdaero', title: '딸깍연구소', version: '0.1.0' },
+        instructions: '딸깍연구소는 AI 결과물과 프롬프트를 나누는 한국어 사이트예요. 레시피를 올리기 전에는 제목과 프롬프트를 사용자에게 보여주고 확인받으세요. 결과 사진·영상은 upload_url 에서 사용자가 직접 올려요.',
       });
     } else if (m.method === 'ping') reply({});
     else if (m.method === 'tools/list') reply({ tools: TOOLS });
     else if (m.method === 'tools/call') {
       const name = String(m.params?.name || '');
       if (!ctx.handle && name !== 'search_recipes' && name !== 'get_recipe')
-        reply(fail(`생각대로에서 아이디를 먼저 정해 주세요: ${ctx.base}/welcome`));
+        reply(fail(`딸깍연구소에서 아이디를 먼저 정해 주세요: ${ctx.base}/welcome`));
       else {
         try { reply(await call(name, (m.params?.arguments as Args) || {}, ctx)); }
         catch { reply(fail('처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.')); }

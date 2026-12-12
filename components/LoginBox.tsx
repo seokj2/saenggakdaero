@@ -17,7 +17,7 @@ export default function LoginBox() {
         ) : (
           <>
             <p>로그인하고 레시피를 올려보세요.</p>
-            <Link className="btn" href="/login" style={{ width: '100%', justifyContent: 'center' }}>생각대로 로그인</Link>
+            <Link className="btn" href="/login" style={{ width: '100%', justifyContent: 'center' }}>딸깍연구소 로그인</Link>
           </>
         )}
       </div>
