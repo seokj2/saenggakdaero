@@ -19,6 +19,7 @@ export type Recipe = {
   firstIsOriginal: boolean;
   skills: string[];
   refLink?: string;
+  fixes?: [string, string][];
   isNew?: boolean;
   createdAt: number;
   official: boolean;

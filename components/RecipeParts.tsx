@@ -228,3 +228,9 @@ export function DeleteRecipe({ rid, authorId }: { rid: string; authorId?: string
     </div>
   );
 }
+
+export function OwnerMediaLink({ rid, authorId, empty }: { rid: string; authorId?: string; empty: boolean }) {
+  const me = useMe();
+  if (!me || !authorId || me.id !== authorId) return null;
+  return <p style={{ marginTop: 16 }}><Link className="btn" href={`/r/${rid}/media`}>{empty ? '결과물 올리기' : '결과물 추가·빼기'}</Link></p>;
+}

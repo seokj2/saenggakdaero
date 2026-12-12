@@ -5,7 +5,8 @@ import { getRecipe, profileNames, settings } from '@/lib/db';
 import { serverClient } from '@/lib/supabase';
 import { SKILLS, type Media } from '@/lib/seed';
 import { Avatar } from '@/components/Avatar';
-import { AiButtons, Carousel, Comments, DeleteRecipe, FillSteps, FollowButton, OwnerStats, TryUpload, Viewed } from '@/components/RecipeParts';
+import { AiButtons, Carousel, Comments, DeleteRecipe, FillSteps, FollowButton, OwnerMediaLink, OwnerStats, TryUpload, Viewed } from '@/components/RecipeParts';
+import Copy from '@/components/Copy';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,8 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
       .filter((t) => t.media && /^https:\/\//.test(t.media.src))
       .map((t) => ({ m: t.media, by: t.profiles?.handle || '', name: t.profiles?.name || '회원' }));
   }
-  const higgsRef = x.refLink && isHiggs(x.refLink) ? x.refLink : st.refs.higgsfield;
+  const ownRef = x.refLink && x.medias.length ? x.refLink : undefined;
+  const higgsRef = ownRef && isHiggs(ownRef) ? ownRef : st.refs.higgsfield;
   const name = names[x.author] || x.author;
   const skills = x.skills.map((id) => SKILLS.find((s) => s.id === id)).filter(Boolean);
   return (
@@ -87,10 +89,21 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
                 {x.example && <><b style={{ fontSize: 13 }}>예시 입력</b><pre className="p">{x.example}</pre></>}</details>
             </>
           )}
-          {x.refLink && !isHiggs(x.refLink) && (
-            <p style={{ marginTop: 12 }}><a href={x.refLink} target="_blank" rel="noopener sponsored">만든 사람이 쓴 도구 열기 ↗</a><span className="badge-ref">추천 링크 포함</span></p>
+          {ownRef && !isHiggs(ownRef) && (
+            <p style={{ marginTop: 12 }}><a href={ownRef} target="_blank" rel="noopener sponsored">만든 사람이 쓴 도구 열기 ↗</a><span className="badge-ref">추천 링크 포함</span></p>
           )}
 
+          {!!x.fixes?.length && (
+            <>
+              <h3>결과가 이상하면 이어서 보내세요</h3>
+              <div className="scroll"><table className="tb"><thead><tr><th>이럴 때</th><th>이렇게 보내세요</th><th></th></tr></thead><tbody>
+                {x.fixes.map(([w, fp], i) => (
+                  <tr key={i}><td>{w}</td><td><code className="mono" style={{ whiteSpace: 'pre-wrap' }}>{fp}</code></td><td><Copy text={fp} /></td></tr>
+                ))}
+              </tbody></table></div>
+            </>
+          )}
+          <OwnerMediaLink rid={x.id} authorId={x.authorId} empty={!x.medias.length} />
           <TryUpload rid={x.id} count={tries.length} />
           <Comments rid={x.id} />
           <DeleteRecipe rid={x.id} authorId={x.authorId} />

@@ -149,3 +149,6 @@ create policy "media upload own" on storage.objects for insert to authenticated 
 create policy "media delete own" on storage.objects for delete to authenticated using (
   bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text
 );
+
+-- 9. 수정 프롬프트 표 ("이럴 때 → 이렇게 보내세요")
+alter table public.recipes add column if not exists fixes jsonb not null default '[]'::jsonb;

@@ -3,7 +3,7 @@ import { CREATORS, OFFICIAL, SKILLS, type Creator, type Media, type Recipe } fro
 
 type Row = {
   id: string; author: string; kind: 'recipe' | 'skill'; title: string; prompt: string; category: string; ai: string[];
-  needs_photo: boolean; first_is_original: boolean; skill_id: string | null; ref_link: string | null; medias: Media[];
+  needs_photo: boolean; first_is_original: boolean; skill_id: string | null; ref_link: string | null; medias: Media[]; fixes?: unknown;
   created_at: string; profiles?: { handle: string } | null;
 };
 
@@ -28,6 +28,9 @@ export function fromRow(r: Row): Recipe {
     isNew: Date.now() - Date.parse(r.created_at) < 7 * 864e5,
     createdAt: Date.parse(r.created_at),
     official: false,
+    fixes: (Array.isArray(r.fixes) ? r.fixes : [])
+      .filter((f): f is [string, string] => Array.isArray(f) && typeof f[0] === 'string' && typeof f[1] === 'string')
+      .slice(0, 12),
   };
 }
 

@@ -9,6 +9,8 @@ export default function ProfileEdit({ id, name, bio, skill, insta }: { id?: stri
   const [msg, setMsg] = useState('');
   if (!me || !id || me.id !== id) return null;
   return (
+    <>
+    <p style={{ marginTop: 12 }}><a href="/connect">Claude에 생각대로 연결하기</a></p>
     <details className="pd" open={!bio && !insta}>
       <summary>프로필 편집</summary>
       <form className="sh" onSubmit={async (e) => {
@@ -32,5 +34,6 @@ export default function ProfileEdit({ id, name, bio, skill, insta }: { id?: stri
         <p className="msg">{msg}</p>
       </form>
     </details>
+    </>
   );
 }

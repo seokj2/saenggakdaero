@@ -78,6 +78,17 @@ on conflict (key) do update set value = excluded.value;
 레시피의 Higgsfield 버튼이 전부 이 링크로 바뀌고 "추천 링크 포함"이 붙어요.
 크리에이터가 레시피에 자기 추천 링크를 넣으면 그 레시피에서는 그 링크가 먼저 쓰여요.
 
+### 8. Claude 연결 켜기 (크리에이터가 Claude 한 마디로 레시피 올리기)
+
+1. Supabase **Authentication → OAuth Server**에서 OAuth 2.1 서버를 켜요.
+   - Authorization Path: `/oauth/consent`
+   - **Dynamic client registration**: 켜기 (Claude가 스스로 등록해요)
+2. 끝이에요. 크리에이터는 사이트의 `/connect` 페이지 안내대로 Claude에 커넥터를 추가하면 돼요.
+   커넥터 주소는 `https://배포주소/api/mcp` 예요.
+
+Claude가 할 수 있는 일: 레시피 찾기, 읽기, 내 이름으로 올리기, 고치기(수정 프롬프트 표 포함), 결과물 올리는 링크 받기, 내 레시피 숫자 보기.
+결과 사진·영상은 Claude가 준 링크(`/r/<id>/media`)에서 직접 올려요.
+
 ---
 
 ## 내 컴퓨터에서 돌려보기
@@ -106,3 +117,5 @@ Supabase 값이 없어도 공식 레시피, 스킬 순위, 도구 연결은 보�
 | `/skills`, `/skills/<id>` | 스킬 순위, 스킬 상세 |
 | `/tools`, `/tools/<id>` | 도구 연결 |
 | `/upload` | 레시피·스킬 소개 올리기 |
+| `/connect` | Claude에 생각대로 연결하는 법 |
+| `/api/mcp` | Claude 연결 주소 |
