@@ -693,3 +693,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
   .th .im.ph{aspect-ratio:1/1}
 }
 .th .im.ph{margin:0}
+/* light only (v3 design is white) */
+:root,:root[data-theme=dark]{color-scheme:light!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .th .tt{background:var(--bar2)}}
+:root[data-theme=dark] .th .tt{background:var(--bar2)}
