@@ -11,7 +11,7 @@ function Login() {
     const sb = browserClient();
     if (!sb) { setErr('아직 로그인 설정이 안 돼 있어요.'); return; }
     const site = process.env.NEXT_PUBLIC_SITE_URL || location.origin;
-    const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: `${site}/auth/callback?next=${encodeURIComponent(next)}`, ...(provider === 'kakao' ? { scopes: 'profile_nickname profile_image' } : {}) } });
+    const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: `${site}/auth/callback?next=${encodeURIComponent(next)}` } });
     if (error) setErr('로그인을 시작하지 못했어요. 다시 시도해 주세요.');
   };
   return (
