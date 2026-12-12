@@ -674,3 +674,22 @@ footer{border:0}
 .prof .th,.dt .th{background:none}
 header #sf input:focus{outline:none}
 header #sf:focus-within{box-shadow:inset 0 0 0 2px var(--key,#c8f53c)}
+/* mobile finish */
+body{word-break:keep-all;overflow-wrap:anywhere}
+.thumbs .th{display:inline-flex;flex-direction:column;width:100%;vertical-align:top;margin-top:0}
+@media(max-width:600px){
+  header{padding-block:8px}
+  header .hd{gap:8px}
+  header .logo svg.wm{display:block!important;height:20px}
+  header .logo svg:not(.wm){display:none!important}
+  header #sf input{font-size:16px;min-height:40px;padding:6px 10px}
+  header #sf button{padding:0 10px}
+  .authbtns{gap:2px;min-height:36px}
+  .authbtns a{min-height:36px;padding:0 10px;font-size:13px}
+  .authbtns .sgn{display:none}
+  .authbtns .mkbtn span,.authbtns #mename{display:none}
+  .authbtns .mkbtn{padding:0 9px}
+  .authbtns .mebtn{padding:3px}
+  .th .im.ph{aspect-ratio:1/1}
+}
+.th .im.ph{margin:0}
