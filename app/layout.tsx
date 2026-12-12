@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="pad">{children}</div>
         <footer className="pad">
           <div className="wrap">
-            <b>딸깍연구소</b> · Anthropic, OpenAI와 관련 없는 독립 프로젝트
+            <b>딸깍연구소</b> · Anthropic, OpenAI와 관련 없는 독립 프로젝트 · <a href="/privacy">개인정보처리방침</a>
           </div>
         </footer>
       </body>

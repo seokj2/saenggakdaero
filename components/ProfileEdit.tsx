@@ -7,6 +7,7 @@ export default function ProfileEdit({ id, name, bio, skill, insta}: { id?: strin
   const me = useMe();
   const [v, setV] = useState({ name, bio, skill, insta });
   const [msg, setMsg] = useState('');
+  const [bye, setBye] = useState(0);
   if (!me || !id || me.id !== id) return null;
   return (
     <>
@@ -33,6 +34,21 @@ export default function ProfileEdit({ id, name, bio, skill, insta}: { id?: strin
         <div className="acts" style={{ marginTop: 12 }}><button type="submit" className="btn">저장</button></div>
         <p className="msg">{msg}</p>
       </form>
+      <div className="bye">
+        {bye === 0 && <button type="button" className="byeb" onClick={() => setBye(1)}>회원 탈퇴</button>}
+        {bye === 1 && (
+          <div className="byec">
+            <p>탈퇴하면 프로필, 올린 레시피와 사진, 댓글, 팔로우가 모두 지워지고 되돌릴 수 없어요.</p>
+            <button type="button" className="byego" onClick={async () => {
+              setBye(2);
+              const r = await fetch('/api/account/delete', { method: 'POST' }).then((x) => x.json()).catch(() => ({ ok: false }));
+              if (r.ok) location.href = '/'; else { setBye(1); setMsg('탈퇴하지 못했어요. 다시 시도해 주세요.'); }
+            }}>탈퇴하기</button>
+            <button type="button" onClick={() => setBye(0)}>취소</button>
+          </div>
+        )}
+        {bye === 2 && <p>지우는 중…</p>}
+      </div>
     </details>
     </>
   );

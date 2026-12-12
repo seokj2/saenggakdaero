@@ -449,3 +449,15 @@ header #sf button:hover svg{transform:translateY(-1px)}
 .hotbar .hnav button:hover{color:#fff}
 @media(max-width:600px){.hotbar{gap:8px;padding-left:12px}.hotbar .hk{display:none}.hotbar .hnav{display:none}}
 @media(prefers-reduced-motion:reduce){.hotbar .hl i,.hotbar .hi{animation:none}}
+.bye{margin-top:24px;padding-top:16px;border-top:1px solid var(--bd);font-size:13px;color:var(--mute)}
+.byeb{border:0;background:none;color:var(--mute);padding:0;min-height:0;font-size:13px;text-decoration:underline}
+.byec p{margin:0 0 10px;color:var(--ink)}
+.byec{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.byec p{flex-basis:100%}
+.byego{background:#e5484d;border-color:#e5484d;color:#fff;font-weight:700}
+.legal{max-width:760px}
+.legal .b{padding:32px 28px}
+.legal h1{margin:0 0 4px}
+.legal h2{font-size:17px;margin:28px 0 8px}
+.legal .lmeta{color:var(--mute);font-size:13px;margin:0 0 16px}
+.legal p,.legal li{font-size:15px;line-height:1.7}
+.legal .tb th{white-space:nowrap;text-align:left;vertical-align:top;padding-right:16px}
