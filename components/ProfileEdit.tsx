@@ -43,7 +43,7 @@ export default function ProfileEdit({ id, name, bio, skill, insta, verified }: {
         {bye === 0 && <button type="button" className="byeb" onClick={() => setBye(1)}>회원 탈퇴</button>}
         {bye === 1 && (
           <div className="byec">
-            <p>탈퇴하면 프로필, 올린 레시피와 사진, 댓글, 팔로우가 모두 지워지고 되돌릴 수 없어요.</p>
+            <p>탈퇴하면 프로필, 올린 Prompt와 사진, 댓글, 팔로우가 모두 지워지고 되돌릴 수 없어요.</p>
             <button type="button" className="byego" onClick={async () => {
               setBye(2);
               const r = await fetch('/api/account/delete', { method: 'POST' }).then((x) => x.json()).catch(() => ({ ok: false }));

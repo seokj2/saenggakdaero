@@ -89,7 +89,7 @@ export async function profileNames(handles: string[]) {
   return (await profileMeta(handles)).names;
 }
 
-// 딸깍 = 레시피를 AI에서 연 사람 수 (공개), 팔로워 수
+// 딸깍 = Prompt를 AI에서 연 사람 수 (공개), 팔로워 수
 export async function counts() {
   const sb = await serverClient();
   const ddk: Record<string, number> = {};
@@ -142,7 +142,7 @@ export async function settings() {
   return out;
 }
 
-// 지금 뜨는 것: 최근 24시간 딸깍이 있는 레시피 + 별이 오르는 스킬. 데이터가 없으면 빈 목록.
+// 지금 뜨는 것: 최근 24시간 딸깍이 있는 Prompt + 별이 오르는 스킬. 데이터가 없으면 빈 목록.
 export type HotItem = { kind: 'recipe' | 'skill'; href: string; title: string; metric: string };
 export async function hotItems(list: Recipe[], growth: Record<string, number>): Promise<HotItem[]> {
   const out: HotItem[] = [];
@@ -158,7 +158,7 @@ export async function hotItems(list: Recipe[], growth: Record<string, number>): 
     const s = SKILLS.find((k) => k.r === repo);
     if (s) out.push({ kind: 'skill', href: '/skills/' + s.id, title: s.ko || repo.split('/')[1], metric: `별 +${g}%` });
   });
-  // 레시피와 스킬을 번갈아 섞어요
+  // Prompt와 스킬을 번갈아 섞어요
   const r = out.filter((o) => o.kind === 'recipe').slice(0, 6), k = out.filter((o) => o.kind === 'skill');
   const mix: HotItem[] = [];
   for (let i = 0; i < Math.max(r.length, k.length); i++) { if (r[i]) mix.push(r[i]); if (k[i]) mix.push(k[i]); }

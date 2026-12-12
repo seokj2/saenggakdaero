@@ -46,9 +46,9 @@ function Consent() {
           <h1>{app} 연결</h1>
           <p className="lead"><b>{app}</b>에서 내 딸깍 계정으로</p>
           <ul className="perm">
-            <li>레시피 찾고 읽기</li>
-            <li>내 이름으로 레시피 올리고 고치기</li>
-            <li>내 레시피 숫자 보기</li>
+            <li>Prompt 찾고 읽기</li>
+            <li>내 이름으로 Prompt 올리고 고치기</li>
+            <li>내 Prompt 숫자 보기</li>
           </ul>
           <div className="oauth">
             <button className="btn wide" disabled={busy} onClick={() => decide(true)}>허용</button>

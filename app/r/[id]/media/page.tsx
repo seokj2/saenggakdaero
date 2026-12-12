@@ -18,7 +18,7 @@ export default function MediaPage({ params }: { params: Promise<{ id: string }> 
     browserClient()?.from('recipes').select('title,author,medias').eq('id', id).maybeSingle().then(({ data }) => setR(data as typeof r));
   }, [me, id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (me === undefined || (me && !r && !msg)) return <div className="wrap"><p className="empty">불러오는 중…</p></div>;
-  if (!r || !me || r.author !== me.id) return <div className="wrap"><p className="empty">내가 올린 레시피에만 결과물을 올릴 수 있어요.</p></div>;
+  if (!r || !me || r.author !== me.id) return <div className="wrap"><p className="empty">내가 올린 Prompt에만 결과물을 올릴 수 있어요.</p></div>;
   const add = async (fs: FileList | null) => {
     const list = [...(fs || [])].slice(0, 6 - r.medias.length);
     if (!list.length) return;
@@ -66,7 +66,7 @@ export default function MediaPage({ params }: { params: Promise<{ id: string }> 
             </div>
           )}
           <p className="msg">{msg}</p>
-          <div className="acts"><Link className="btn" href={'/r/' + id}>레시피 보기</Link></div>
+          <div className="acts"><Link className="btn" href={'/r/' + id}>Prompt 보기</Link></div>
         </div>
       </div></section></div>
     </div>

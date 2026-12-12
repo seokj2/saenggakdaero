@@ -40,7 +40,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
     <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
       <div className="col"><section className="mod dt"><div className="b">
         <Viewed rid={x.id} />
-        <div className="crumb"><Link href="/">홈</Link> › <Link href="/">레시피</Link> › {x.title}</div>
+        <div className="crumb"><Link href="/">홈</Link> › <Link href="/">Prompt</Link> › {x.title}</div>
         <div className="post">
           <div className="ph">
             <Link className="who" href={'/u/' + x.author}><Avatar k={x.author} name={name} src={avatars[x.author]} /><b>{name}</b></Link>

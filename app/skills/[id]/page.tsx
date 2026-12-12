@@ -28,7 +28,7 @@ export default async function SkillPage({ params }: { params: Promise<{ id: stri
         <h3>설치 없이 바로 써보기</h3>
         <TrySkill id={r.id} initial={r.use?.[0] || ''} />
 
-        <h3>이 스킬 소개·레시피</h3>
+        <h3>이 스킬 소개·Prompt</h3>
         {intros.length ? <div className="thumbs">{intros.map((x) => <Thumb key={x.id} x={x} by={names[x.author]} />)}</div>
           : <p className="note" style={{ margin: 0 }}>아직 소개 영상이 없어요. <Link href={'/upload?skill=' + encodeURIComponent(r.r)}>소개 영상 올리기</Link></p>}
 

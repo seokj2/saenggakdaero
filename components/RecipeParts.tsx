@@ -224,7 +224,7 @@ export function DeleteRecipe({ rid, authorId }: { rid: string; authorId?: string
         if (!ask) { setAsk(true); return; }
         await browserClient()?.from('recipes').delete().eq('id', rid);
         location.href = me.id === authorId ? '/u/' + me.handle : '/';
-      }}>{ask ? '정말 지울까요?' : '이 레시피 지우기'}</button>
+      }}>{ask ? '정말 지울까요?' : '이 Prompt 지우기'}</button>
     </div>
   );
 }

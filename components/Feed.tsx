@@ -15,7 +15,7 @@ export default function Feed({ list, names, ddk = {} }: { list: Recipe[]; names:
   const people = q ? Object.entries(names).filter(([h, n]) => (n + h).toLowerCase().includes(q)).slice(0, 8) : [];
   return (
     <section className="mod" id="recipes">
-      <div className="t"><h2>프롬프트 레시피</h2></div>
+      <div className="t"><h2>Prompt</h2></div>
       <div className="b">
         <div className="cats">
           {CATS.map((c) => <button key={c} aria-pressed={c === cat} onClick={() => setCat(c)}>{c}</button>)}
@@ -33,7 +33,7 @@ export default function Feed({ list, names, ddk = {} }: { list: Recipe[]; names:
         {shown.length ? (
           <div className="thumbs">{shown.map((x) => <Thumb key={x.id} x={x} by={names[x.author]} ddk={ddk[x.id]} />)}</div>
         ) : (
-          <p className="empty">이 조건의 레시피는 아직 없어요.</p>
+          <p className="empty">이 조건의 Prompt는 아직 없어요.</p>
         )}
       </div>
     </section>

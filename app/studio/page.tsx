@@ -234,7 +234,7 @@ export default function Studio() {
         {nav('content', '콘텐츠', I.content)}
         {nav('analytics', '분석', I.analytics)}
         <hr />
-        <Link href="/upload"><Icon d={I.up} />레시피 올리기</Link>
+        <Link href="/upload"><Icon d={I.up} />Prompt 올리기</Link>
         <Link href={'/u/' + me.handle}><Icon d={I.me} />내 페이지</Link>
         <Link href="/connect"><Icon d={I.plug} />Claude 연결</Link>
         {me.isAdmin && <Link href="/admin"><Icon d={I.admin} />관리</Link>}
@@ -267,7 +267,7 @@ export default function Studio() {
               <div>
                 {latest && lp && (
                   <section className="card">
-                    <h2>최신 레시피 실적</h2>
+                    <h2>최신 Prompt 실적</h2>
                     <div className="latest">
                       <Thumb m={latest.thumb} />
                       <div><Link href={'/r/' + latest.id}><b>{latest.title}</b></Link></div>
@@ -278,13 +278,13 @@ export default function Studio() {
                   </section>
                 )}
                 <section className="card">
-                  <h2>딸깍 많은 레시피 · {span}일</h2>
+                  <h2>딸깍 많은 Prompt · {span}일</h2>
                   {topRows.length ? <Bars rows={topRows.map(([id, r]) => [byId.get(id)?.title || id, r.o])} /> : <p className="note">0회</p>}
                 </section>
                 <section className="card">
                   <h2>전체 누적</h2>
                   <div className="latest" style={{ display: 'block' }}>
-                    <dl><dt>레시피</dt><dd>{fmt(d.items.length)}</dd><dt>조회수</dt><dd>{fmt(tot.v)}</dd><dt>딸깍</dt><dd>{fmt(tot.o)}</dd><dt>팔로워</dt><dd>{fmt(d.fol.length)}</dd></dl>
+                    <dl><dt>Prompt</dt><dd>{fmt(d.items.length)}</dd><dt>조회수</dt><dd>{fmt(tot.v)}</dd><dt>딸깍</dt><dd>{fmt(tot.o)}</dd><dt>팔로워</dt><dd>{fmt(d.fol.length)}</dd></dl>
                   </div>
                 </section>
               </div>
@@ -299,7 +299,7 @@ export default function Studio() {
               <table className="ctab">
                 <thead>
                   <tr>
-                    <th>레시피</th><th>공개 상태</th>
+                    <th>Prompt</th><th>공개 상태</th>
                     <th><button className="seg-l" onClick={() => setSort('created')} style={{ border: 0, padding: 0, background: 'none', color: 'inherit', fontWeight: 700 }}>날짜{sort === 'created' ? ' ↓' : ''}</button></th>
                     {([['v', '조회수'], ['o', '딸깍'], ['c', '댓글']] as const).map(([k, l]) => (
                       <th key={k} className="n"><button onClick={() => setSort(k)} style={{ border: 0, padding: 0, background: 'none', color: 'inherit', fontWeight: 700 }}>{l}{sort === k ? ' ↓' : ''}</button></th>
@@ -337,10 +337,10 @@ export default function Studio() {
             </section>
             <div className="sgrid" style={{ marginTop: 16 }}>
               <section className="card">
-                <h2>레시피별 실적 · {span}일</h2>
+                <h2>Prompt별 실적 · {span}일</h2>
                 <div className="scroll">
                   <table className="ctab">
-                    <thead><tr><th>레시피</th><th className="n">조회수</th><th className="n">딸깍</th><th className="n">딸깍률</th></tr></thead>
+                    <thead><tr><th>Prompt</th><th className="n">조회수</th><th className="n">딸깍</th><th className="n">딸깍률</th></tr></thead>
                     <tbody>
                       {topRows.map(([id, r]) => (
                         <tr key={id}><td><Link href={'/r/' + id}>{byId.get(id)?.title || id}</Link></td><td className="n">{fmt(r.v)}</td><td className="n">{fmt(r.o)}</td><td className="n">{pct(r.o, r.v)}</td></tr>

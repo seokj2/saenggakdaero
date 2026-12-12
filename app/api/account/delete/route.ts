@@ -1,4 +1,4 @@
-// 회원 탈퇴: 로그인한 본인만. 올린 파일을 지우고 계정을 지우면 프로필·레시피·댓글 등은 함께 삭제돼요.
+// 회원 탈퇴: 로그인한 본인만. 올린 파일을 지우고 계정을 지우면 프로필·Prompt·댓글 등은 함께 삭제돼요.
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { serverClient } from '@/lib/supabase';

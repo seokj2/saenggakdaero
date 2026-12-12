@@ -5,13 +5,13 @@ export const metadata = { title: 'Claude에 연결 · 딸깍' };
 export default function Connect() {
   const url = (process.env.NEXT_PUBLIC_SITE_URL || 'https://saenggakdaero.vercel.app') + '/api/mcp';
   const use = [
-    '내 사진을 게임 화면처럼 바꾸고 싶어. 딸깍에 맞는 레시피 있어?',
+    '내 사진을 게임 화면처럼 바꾸고 싶어. 딸깍에 맞는 Prompt 있어?',
     '발표자료 만드는 데 쓸 스킬 딸깍에서 찾아줘',
-    '딸깍에서 3D 쇼츠 레시피 가져와서 내 주제로 바꿔줘',
+    '딸깍에서 3D 쇼츠 Prompt 가져와서 내 주제로 바꿔줘',
   ];
   const make = [
-    '방금 만든 프롬프트를 딸깍에 레시피로 올려줘',
-    '딸깍에 내 레시피 목록이랑 딸깍 수 보여줘',
+    '방금 만든 프롬프트를 딸깍에 Prompt로 올려줘',
+    '딸깍에 내 Prompt 목록이랑 딸깍 수 보여줘',
   ];
   return (
     <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
@@ -28,7 +28,7 @@ export default function Connect() {
           <div className="gb">
             <h3 className="ch">필요한 거 찾기</h3>
             {use.map((t) => <div className="cmd" key={t}><span>{t}</span><Copy text={t} /></div>)}
-            <h3 className="ch">내 레시피 올리기</h3>
+            <h3 className="ch">내 Prompt 올리기</h3>
             {make.map((t) => <div className="cmd" key={t}><span>{t}</span><Copy text={t} /></div>)}
           </div></div>
         <p className="note">Claude 무료 플랜은 커스텀 커넥터를 1개만 연결할 수 있어요.</p>
