@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import TryScroll from '@/components/TryScroll';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { counts, getRecipe, okMedia, profileMeta, settings } from '@/lib/db';
@@ -51,6 +52,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           {ddk > 0 && <div className="ddkline"><b>{ddk.toLocaleString()}</b> 딸깍</div>}
           <OwnerStats rid={x.id} authorId={x.authorId} official={x.official} tries={tries.length} />
           {skills.map((s) => <Link key={s!.id} className="skchip" href={'/skills/' + s!.id}>쓰는 스킬 · {s!.r.split('/')[1]}</Link>)}
+          <div id="try" /><TryScroll />
 
           {x.prep && (
             <>

@@ -52,7 +52,7 @@ export default function Shorts({ list, start, onClose }: { list: Recipe[]; start
             {muted && <button className="sh-snd" onClick={() => setMuted(false)}>소리 켜기</button>}
             <div className="sh-cap">
               <b>{x.title}</b>
-              <Link href={'/r/' + x.id} className="sh-go">이 ㄸㄲ 해보기</Link>
+              <Link href={'/r/' + x.id + '#try'} className="sh-go">이 ㄸㄲ 해보기</Link>
             </div>
           </section>
         );
