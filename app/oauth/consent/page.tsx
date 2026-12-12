@@ -16,7 +16,7 @@ function Consent() {
     sb.auth.getUser().then(async ({ data }) => {
       if (!data.user) { location.href = '/login?next=' + encodeURIComponent('/oauth/consent?authorization_id=' + id); return; }
       const { data: det, error } = await sb.auth.oauth.getAuthorizationDetails(id);
-      if (error || !det) { console.error('[consent]', error); setErr('연결 요청을 불러오지 못했어요. 처음부터 다시 연결해 주세요. (' + ((error as { code?: string; message?: string } | null)?.code || error?.message || '내용 없음') + ')'); return; }
+      if (error || !det) { console.error('[consent]', error); setErr('연결 요청을 불러오지 못했어요. 처음부터 다시 연결해 주세요. (' + ([(error as { code?: string } | null)?.code, error?.message].filter(Boolean).join(': ') || '내용 없음') + ')'); return; }
       const x = det as D;
       if (!x.authorization_id && x.redirect_url) { location.href = x.redirect_url; return; }
       setD(x);
