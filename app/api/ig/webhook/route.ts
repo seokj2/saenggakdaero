@@ -2,7 +2,8 @@
 // 필요한 환경변수: IG_VERIFY_TOKEN, IG_APP_SECRET, IG_ACCESS_TOKEN, GEMINI_API_KEY, SUPABASE_SERVICE_ROLE_KEY
 import { createHmac, timingSafeEqual } from 'crypto';
 import { after, NextResponse } from 'next/server';
-import { admin, matchReel, replyCard, replyText, type Match } from '@/lib/reelmatch';
+import { admin, candidates, matchReel, replyCard, replyText, type Match } from '@/lib/reelmatch';
+import { SITE } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -32,7 +33,7 @@ function signed(raw: string, sig: string | null) {
 }
 
 type Att = { type?: string; payload?: { url?: string; title?: string; reel_video_id?: string; id?: string | number } };
-type Msg = { sender?: { id?: string }; recipient?: { id?: string }; message?: { mid?: string; is_echo?: boolean; text?: string; attachments?: Att[] } };
+type Msg = { sender?: { id?: string }; recipient?: { id?: string }; postback?: { payload?: string; title?: string }; message?: { mid?: string; is_echo?: boolean; text?: string; attachments?: Att[] } };
 
 async function send(to: string, text: string | object, me?: string): Promise<string | null> {
   const token = process.env.IG_ACCESS_TOKEN;
@@ -54,9 +55,48 @@ async function send(to: string, text: string | object, me?: string): Promise<str
   return err || 'unknown';
 }
 
+// DM 첫 화면 버튼. 인스턴스마다 한 번 등록 (같은 값이면 그대로 덮어씀)
+const ICE = [
+  { question: '릴스로 프롬프트 찾기', payload: 'HOW' },
+  { question: '오늘의 ㄸㄲ', payload: 'TODAY' },
+  { question: '딸깍 사이트 가기', payload: 'SITE' },
+];
+let iceDone = false;
+async function ensureIce(me?: string) {
+  const token = process.env.IG_ACCESS_TOKEN;
+  if (iceDone || !token || !me) return;
+  const body = JSON.stringify({ platform: 'instagram', ice_breakers: [{ locale: 'default', call_to_actions: ICE }] });
+  for (const host of ['https://graph.facebook.com/v24.0', GRAPH]) {
+    try {
+      const r = await fetch(`${host}/${me}/messenger_profile`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body });
+      if (r.ok) { iceDone = true; return; }
+      console.error('ice breakers', host, r.status, (await r.text()).slice(0, 300));
+    } catch (e) {
+      console.error('ice breakers', host, String(e).slice(0, 100));
+    }
+  }
+}
+
+const card = (title: string, subtitle: string, url: string, button: string) => ({
+  attachment: { type: 'template', payload: { template_type: 'generic', elements: [{ title: title.slice(0, 80), subtitle, buttons: [{ type: 'web_url', url, title: button }] }] } },
+});
+
+async function postback(from: string, payload: string, me?: string) {
+  if (payload === 'HOW') return send(from, '보고 따라 하고 싶은 AI 릴스에서 공유 버튼을 눌러 이 DM으로 보내주세요. 비슷한 ㄸㄲ을 찾아드려요.', me);
+  if (payload === 'SITE') return send(from, card('딸깍', 'AI 잘 쓰는 사람이 만든 걸 그대로 딸깍', SITE, '딸깍 열기'), me);
+  if (payload === 'TODAY') {
+    const c = await candidates();
+    if (!c.length) return send(from, SITE, me);
+    const x = c[Math.floor(Date.now() / 864e5) % c.length];
+    return send(from, card(x.title, '오늘의 ㄸㄲ', `${SITE}/r/${x.id}`, 'ㄸㄲ 보기'), me);
+  }
+}
+
 async function handle(m: Msg) {
   const from = m.sender?.id;
   const me = m.recipient?.id;
+  await ensureIce(me);
+  if (from && m.postback?.payload) return void (await postback(from, m.postback.payload, me));
   const msg = m.message;
   if (!from || !msg || msg.is_echo) return;
   const reel = msg.attachments?.find((a) => a.type === 'ig_reel' || a.type === 'reel');
