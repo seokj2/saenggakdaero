@@ -30,13 +30,14 @@ function signed(raw: string, sig: string | null) {
 }
 
 type Att = { type?: string; payload?: { url?: string; title?: string; reel_video_id?: string; id?: string | number } };
-type Msg = { sender?: { id?: string }; message?: { mid?: string; is_echo?: boolean; text?: string; attachments?: Att[] } };
+type Msg = { sender?: { id?: string }; recipient?: { id?: string }; message?: { mid?: string; is_echo?: boolean; text?: string; attachments?: Att[] } };
 
-async function send(to: string, text: string): Promise<string | null> {
+async function send(to: string, text: string, me?: string): Promise<string | null> {
   const token = process.env.IG_ACCESS_TOKEN;
   if (!token) return 'no token';
   const body = JSON.stringify({ recipient: { id: to }, message: { text } });
-  const hosts = [`${GRAPH}/me/messages`, `https://graph.facebook.com/v24.0/me/messages`];
+  const id = me || process.env.IG_ACCOUNT_ID || 'me';
+  const hosts = [`https://graph.facebook.com/v24.0/${id}/messages`, `${GRAPH}/${id}/messages`];
   let err = '';
   for (const url of hosts) {
     try {
@@ -53,11 +54,12 @@ async function send(to: string, text: string): Promise<string | null> {
 
 async function handle(m: Msg) {
   const from = m.sender?.id;
+  const me = m.recipient?.id;
   const msg = m.message;
   if (!from || !msg || msg.is_echo) return;
   const reel = msg.attachments?.find((a) => a.type === 'ig_reel' || a.type === 'reel');
   if (!reel) {
-    if (msg.text) await send(from, '인스타에서 AI 릴스를 이 DM으로 공유해 주시면, 딸깍에서 비슷한 ㄸㄲ을 찾아 링크로 보내드려요.');
+    if (msg.text) await send(from, '인스타에서 AI 릴스를 이 DM으로 공유해 주시면, 딸깍에서 비슷한 ㄸㄲ을 찾아 링크로 보내드려요.', me);
     return;
   }
   const sb = admin();
@@ -76,15 +78,15 @@ async function handle(m: Msg) {
       sb.from('ig_dm_log').select('*', { count: 'exact', head: true }).eq('sender', from).eq('analyzed', true).gte('created_at', day),
       sb.from('ig_dm_log').select('*', { count: 'exact', head: true }).eq('analyzed', true).gte('created_at', day),
     ]);
-    if ((mine ?? 0) >= PER_USER_DAY) return send(from, '오늘은 여기까지 찾아드릴 수 있어요. 내일 다시 보내주세요.');
-    if ((all ?? 0) >= ALL_DAY) return send(from, '오늘 요청이 많아서 잠깐 쉬어요. 내일 다시 보내주세요.');
+    if ((mine ?? 0) >= PER_USER_DAY) return send(from, '오늘은 여기까지 찾아드릴 수 있어요. 내일 다시 보내주세요.', me);
+    if ((all ?? 0) >= ALL_DAY) return send(from, '오늘 요청이 많아서 잠깐 쉬어요. 내일 다시 보내주세요.', me);
   }
   const fresh = !result;
   if (fresh) result = await matchReel(caption, reel.payload?.url);
   if (sb) {
     if (fresh && result && reelId) await sb.from('ig_reels').upsert({ reel_id: reelId, caption: caption.slice(0, 2000), result });
   }
-  const err = await send(from, replyText(result));
+  const err = await send(from, replyText(result), me);
   if (sb) await sb.from('ig_dm_log').insert({ sender: from, reel_id: reelId || null, analyzed: fresh && !!result, matched: result?.id ?? null, send_error: err });
 }
 
