@@ -8,6 +8,8 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const PER_USER_DAY = 5;
+// 운영자·테스트 계정은 하루 한도 없음 (인스타 사용자 ID, 쉼표로 구분)
+const NO_LIMIT = (process.env.IG_NO_LIMIT_SENDERS || '1679362250550695').split(',').map((x) => x.trim());
 const ALL_DAY = 200;
 const GRAPH = 'https://graph.instagram.com/v24.0';
 
@@ -78,7 +80,7 @@ async function handle(m: Msg) {
       sb.from('ig_dm_log').select('*', { count: 'exact', head: true }).eq('sender', from).eq('analyzed', true).gte('created_at', day),
       sb.from('ig_dm_log').select('*', { count: 'exact', head: true }).eq('analyzed', true).gte('created_at', day),
     ]);
-    if ((mine ?? 0) >= PER_USER_DAY) return send(from, '오늘은 여기까지 찾아드릴 수 있어요. 내일 다시 보내주세요.', me);
+    if ((mine ?? 0) >= PER_USER_DAY && !NO_LIMIT.includes(from)) return send(from, '오늘은 여기까지 찾아드릴 수 있어요. 내일 다시 보내주세요.', me);
     if ((all ?? 0) >= ALL_DAY) return send(from, '오늘 요청이 많아서 잠깐 쉬어요. 내일 다시 보내주세요.', me);
   }
   const fresh = !result;

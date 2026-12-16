@@ -10,6 +10,8 @@ export type Match = {
   confidence: number; // 0~1
   via: 'caption' | 'video';
   title?: string;
+  shows?: string; // 릴스가 실제로 보여주는 결과물
+  reason?: string; // 고른 이유
 };
 
 type Cand = { id: string; title: string; category: string; prompt: string };
@@ -35,9 +37,16 @@ export async function candidates(): Promise<Cand[]> {
 const list = (c: Cand[]) =>
   c.map((r) => `- id=${r.id} | ${r.category} | ${r.title} | ${(r.prompt || '').replace(/\s+/g, ' ').slice(0, 160)}`).join('\n');
 
-const ASK = (c: Cand[], caption: string) => `너는 AI 프롬프트 공유 사이트 "딸깍"의 매칭 담당이야.
-사용자가 인스타 릴스를 보냈어. 릴스가 보여주는 AI 결과물(사진·영상·자동화 등)과 가장 비슷한 결과를 만드는 ㄸㄲ을 아래 목록에서 하나 골라.
-비슷한 게 없으면 id를 null로 해. 억지로 고르지 마.
+const ASK = (c: Cand[], caption: string, withVideo: boolean) => `너는 AI 프롬프트 공유 사이트 "딸깍"의 매칭 담당이야.
+사용자가 인스타 릴스를 보냈어.${withVideo ? ' 영상이 같이 첨부돼 있어. 영상 화면과 자막·음성을 먼저 보고 판단해.' : ''}
+
+1단계: 이 릴스가 실제로 보여주는 "AI 결과물"이 뭔지 한 줄로 적어. (예: "사진을 3D 피규어로 바꾼 이미지", "말하는 3D 캐릭터 콩트 영상", "Claude로 만든 자동화 화면")
+- 캡션의 홍보 문구("댓글 남기면 DM으로 보내드려요", 해시태그, 계정 홍보)는 판단 근거로 쓰지 마.
+- 사람이 카메라 보고 말만 하는 영상이면, 말하는 내용이 소개하는 결과물이 뭔지로 판단해.
+
+2단계: 아래 ㄸㄲ 목록 중 "같은 종류의 결과물을 만드는" ㄸㄲ을 골라.
+- 단어가 겹친다고 고르지 마. 결과물의 종류와 만드는 방식이 같아야 해.
+- 확실히 같은 게 없으면 id는 null. 억지로 고르는 것보다 null이 나아.
 
 릴스 캡션:
 """${caption.slice(0, 2000)}"""
@@ -45,7 +54,7 @@ const ASK = (c: Cand[], caption: string) => `너는 AI 프롬프트 공유 사�
 ㄸㄲ 목록:
 ${list(c)}
 
-JSON 하나만 답해: {"ai": AI로 만든 결과물이나 AI 도구를 다루는 릴스면 true, "summary": "릴스 내용 한 줄(한국어)", "id": "고른 id 또는 null", "confidence": 0~1}`;
+JSON 하나만 답해: {"ai": AI 결과물이나 AI 도구를 다루는 릴스면 true, "shows": "1단계 답", "id": "고른 id 또는 null", "confidence": 0~1, "reason": "고른(또는 안 고른) 이유 한 줄", "summary": "릴스 내용 한 줄"}`;
 
 async function gemini(parts: unknown[]): Promise<Omit<Match, 'via'> | null> {
   const key = process.env.GEMINI_API_KEY;
@@ -61,6 +70,8 @@ async function gemini(parts: unknown[]): Promise<Omit<Match, 'via'> | null> {
   try {
     const o = JSON.parse(text);
     return {
+      shows: String(o.shows || '').slice(0, 200),
+      reason: String(o.reason || '').slice(0, 300),
       ai: !!o.ai,
       summary: String(o.summary || '').slice(0, 200),
       id: typeof o.id === 'string' && o.id !== 'null' ? o.id : null,
@@ -71,18 +82,13 @@ async function gemini(parts: unknown[]): Promise<Omit<Match, 'via'> | null> {
   }
 }
 
-/** 캡션만 먼저(거의 공짜) 보고, 확신이 낮을 때만 영상을 봄 */
+/** 영상이 있으면 항상 영상+캡션을 같이 봄. 영상을 못 받을 때만 캡션으로 */
 export async function matchReel(caption: string, videoUrl?: string): Promise<Match | null> {
   const c = await candidates();
   const ids = new Set(c.map((x) => x.id));
   const clean = (m: Omit<Match, 'via'> | null, via: Match['via']): Match | null =>
     m ? { ...m, id: m.id && ids.has(m.id) ? m.id : null, via, title: c.find((x) => x.id === m.id)?.title } : null;
 
-  let best: Match | null = null;
-  if (caption.trim().length >= 20) {
-    best = clean(await gemini([{ text: ASK(c, caption) }]), 'caption');
-    if (best && (!best.ai || (best.id && best.confidence >= 0.7))) return best;
-  }
   if (videoUrl && /^https:\/\//.test(videoUrl)) {
     try {
       const v = await fetch(videoUrl);
@@ -91,20 +97,21 @@ export async function matchReel(caption: string, videoUrl?: string): Promise<Mat
         const buf = Buffer.from(await v.arrayBuffer());
         if (buf.length <= MAX_VIDEO) {
           const mime = (v.headers.get('content-type') || 'video/mp4').split(';')[0];
-          const m = clean(await gemini([{ inline_data: { mime_type: mime, data: buf.toString('base64') } }, { text: ASK(c, caption) }]), 'video');
-          if (m) best = m;
+          const m = clean(await gemini([{ inline_data: { mime_type: mime, data: buf.toString('base64') } }, { text: ASK(c, caption, true) }]), 'video');
+          if (m) return m;
         }
       }
     } catch {
-      /* 영상 못 받으면 캡션 결과로 */
+      /* 영상 못 받으면 캡션으로 */
     }
   }
-  return best;
+  if (caption.trim().length < 10) return null;
+  return clean(await gemini([{ text: ASK(c, caption, false) }]), 'caption');
 }
 
 export function replyText(m: Match | null): string {
   if (!m) return '지금은 분석이 잠깐 안 돼요. 조금 뒤에 다시 보내주세요.';
   if (!m.ai) return 'AI로 만든 릴스를 보내주시면 딸깍에서 비슷한 ㄸㄲ을 찾아드려요.';
-  if (m.id && m.confidence >= 0.5) return `이거랑 비슷한 ㄸㄲ이에요\n${m.title ? m.title + '\n' : ''}${SITE}/r/${m.id}`;
+  if (m.id && m.confidence >= (m.via === 'video' ? 0.7 : 0.85)) return `이거랑 비슷한 ㄸㄲ이에요\n${m.title ? m.title + '\n' : ''}${SITE}/r/${m.id}`;
   return '아직 딱 맞는 ㄸㄲ이 없어요. 요청 남겨둘게요, 올라오면 알려드릴게요.';
 }
