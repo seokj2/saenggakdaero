@@ -12,8 +12,8 @@ const glyph: Record<string, (x: number, h: number) => string> = {
 const END = 20 + WORD.length * (GW + GAP) - GAP;
 
 export function Wordmark({ height = 26, mono }: { height?: number; mono?: boolean }) {
-  const vb = `14 30 ${END - 8} 150`;
-  const w = Math.round((height * (END - 8)) / 150);
+  const vb = `14 30 ${END - 8} 130`;
+  const w = Math.round((height * (END - 8)) / 130);
   let x = 20;
   const paths = [...WORD].map((c, i) => {
     const d = glyph[c](x, HEIGHTS[i]);
@@ -23,7 +23,6 @@ export function Wordmark({ height = 26, mono }: { height?: number; mono?: boolea
   return (
     <svg className="wm" viewBox={vb} width={w} height={height} aria-hidden>
       <g fill="none" strokeWidth={SW} strokeLinecap="butt" strokeLinejoin="miter">{paths}</g>
-      <line x1="20" y1={B + 20} x2={END} y2={B + 20} stroke={mono ? 'currentColor' : '#4a505c'} strokeOpacity={mono ? 0.4 : 1} strokeWidth="6" strokeLinecap="round" />
     </svg>
   );
 }
