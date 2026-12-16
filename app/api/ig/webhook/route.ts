@@ -32,14 +32,23 @@ function signed(raw: string, sig: string | null) {
 type Att = { type?: string; payload?: { url?: string; title?: string; reel_video_id?: string; id?: string | number } };
 type Msg = { sender?: { id?: string }; message?: { mid?: string; is_echo?: boolean; text?: string; attachments?: Att[] } };
 
-async function send(to: string, text: string) {
+async function send(to: string, text: string): Promise<string | null> {
   const token = process.env.IG_ACCESS_TOKEN;
-  if (!token) return;
-  await fetch(`${GRAPH}/me/messages`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body: JSON.stringify({ recipient: { id: to }, message: { text } }),
-  }).catch(() => {});
+  if (!token) return 'no token';
+  const body = JSON.stringify({ recipient: { id: to }, message: { text } });
+  const hosts = [`${GRAPH}/me/messages`, `https://graph.facebook.com/v24.0/me/messages`];
+  let err = '';
+  for (const url of hosts) {
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body });
+      if (r.ok) return null;
+      err += `${new URL(url).host} ${r.status} ${(await r.text()).slice(0, 300)} | `;
+    } catch (e) {
+      err += `${new URL(url).host} ${String(e).slice(0, 100)} | `;
+    }
+  }
+  console.error('ig send failed', err);
+  return err || 'unknown';
 }
 
 async function handle(m: Msg) {
@@ -74,9 +83,9 @@ async function handle(m: Msg) {
   if (fresh) result = await matchReel(caption, reel.payload?.url);
   if (sb) {
     if (fresh && result && reelId) await sb.from('ig_reels').upsert({ reel_id: reelId, caption: caption.slice(0, 2000), result });
-    await sb.from('ig_dm_log').insert({ sender: from, reel_id: reelId || null, analyzed: fresh && !!result, matched: result?.id ?? null });
   }
-  await send(from, replyText(result));
+  const err = await send(from, replyText(result));
+  if (sb) await sb.from('ig_dm_log').insert({ sender: from, reel_id: reelId || null, analyzed: fresh && !!result, matched: result?.id ?? null, send_error: err });
 }
 
 export async function POST(req: Request) {

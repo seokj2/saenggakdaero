@@ -20,3 +20,4 @@ create index if not exists ig_dm_log_time on public.ig_dm_log (created_at desc);
 alter table public.ig_reels enable row level security;
 alter table public.ig_dm_log enable row level security;
 -- 정책 없음: 서비스 롤 키로만 읽고 씀
+alter table public.ig_dm_log add column if not exists send_error text;
