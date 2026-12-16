@@ -112,6 +112,33 @@ export async function matchReel(caption: string, videoUrl?: string): Promise<Mat
 export function replyText(m: Match | null): string {
   if (!m) return '지금은 분석이 잠깐 안 돼요. 조금 뒤에 다시 보내주세요.';
   if (!m.ai) return 'AI로 만든 릴스를 보내주시면 딸깍에서 비슷한 ㄸㄲ을 찾아드려요.';
-  if (m.id && m.confidence >= (m.via === 'video' ? 0.7 : 0.85)) return `이거랑 비슷한 ㄸㄲ이에요\n${m.title ? m.title + '\n' : ''}${SITE}/r/${m.id}`;
-  return '아직 딱 맞는 ㄸㄲ이 없어요. 요청 남겨둘게요, 올라오면 알려드릴게요.';
+  if (matched(m)) return `이거랑 비슷한 ㄸㄲ이에요\n${m.title ? m.title + '\n' : ''}${SITE}/r/${m.id}`;
+  return `아직 딱 맞는 ㄸㄲ이 없어요. 직접 해보고 된 프롬프트를 딸깍에 올려주세요.\n${SITE}/upload`;
+}
+
+const matched = (m: Match) => !!m.id && m.confidence >= (m.via === 'video' ? 0.7 : 0.85);
+
+// 링크 대신 버튼 카드로 보내는 메시지. 실패하면 replyText로 대신 보냄.
+export function replyCard(m: Match | null): object | null {
+  if (!m || !m.ai) return null;
+  if (matched(m))
+    return {
+      attachment: {
+        type: 'template',
+        payload: {
+          template_type: 'generic',
+          elements: [{ title: (m.title || '비슷한 ㄸㄲ').slice(0, 80), subtitle: '이거랑 비슷한 ㄸㄲ이에요', buttons: [{ type: 'web_url', url: `${SITE}/r/${m.id}`, title: 'ㄸㄲ 보기' }] }],
+        },
+      },
+    };
+  return {
+    attachment: {
+      type: 'template',
+      payload: {
+        template_type: 'button',
+        text: '아직 딱 맞는 ㄸㄲ이 없어요. 직접 해보고 된 프롬프트를 딸깍에 올려주세요.',
+        buttons: [{ type: 'web_url', url: `${SITE}/upload`, title: 'ㄸㄲ 올리기' }],
+      },
+    },
+  };
 }

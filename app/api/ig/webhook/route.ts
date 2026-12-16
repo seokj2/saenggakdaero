@@ -2,7 +2,7 @@
 // 필요한 환경변수: IG_VERIFY_TOKEN, IG_APP_SECRET, IG_ACCESS_TOKEN, GEMINI_API_KEY, SUPABASE_SERVICE_ROLE_KEY
 import { createHmac, timingSafeEqual } from 'crypto';
 import { after, NextResponse } from 'next/server';
-import { admin, matchReel, replyText, type Match } from '@/lib/reelmatch';
+import { admin, matchReel, replyCard, replyText, type Match } from '@/lib/reelmatch';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -34,10 +34,10 @@ function signed(raw: string, sig: string | null) {
 type Att = { type?: string; payload?: { url?: string; title?: string; reel_video_id?: string; id?: string | number } };
 type Msg = { sender?: { id?: string }; recipient?: { id?: string }; message?: { mid?: string; is_echo?: boolean; text?: string; attachments?: Att[] } };
 
-async function send(to: string, text: string, me?: string): Promise<string | null> {
+async function send(to: string, text: string | object, me?: string): Promise<string | null> {
   const token = process.env.IG_ACCESS_TOKEN;
   if (!token) return 'no token';
-  const body = JSON.stringify({ recipient: { id: to }, message: { text } });
+  const body = JSON.stringify({ recipient: { id: to }, message: typeof text === 'string' ? { text } : text });
   const id = me || process.env.IG_ACCOUNT_ID || 'me';
   const hosts = [`https://graph.facebook.com/v24.0/${id}/messages`, `${GRAPH}/${id}/messages`];
   let err = '';
@@ -88,7 +88,9 @@ async function handle(m: Msg) {
   if (sb) {
     if (fresh && result && reelId) await sb.from('ig_reels').upsert({ reel_id: reelId, caption: caption.slice(0, 2000), result });
   }
-  const err = await send(from, replyText(result), me);
+  const card = replyCard(result);
+  let err = card ? await send(from, card, me) : 'no card';
+  if (err) err = (card ? 'card: ' + err + ' / ' : '') + ((await send(from, replyText(result), me)) || 'text ok');
   if (sb) await sb.from('ig_dm_log').insert({ sender: from, reel_id: reelId || null, analyzed: fresh && !!result, matched: result?.id ?? null, send_error: err });
 }
 
