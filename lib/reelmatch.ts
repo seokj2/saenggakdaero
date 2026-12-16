@@ -15,7 +15,7 @@ export type Match = {
   hook?: string; // 카드에 쓸 한 줄
 };
 
-type Cand = { id: string; title: string; category: string; prompt: string };
+type Cand = { id: string; title: string; category: string; prompt: string; outcome?: string };
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 const MAX_VIDEO = 18 * 1024 * 1024; // inline 한도 안쪽
@@ -31,12 +31,15 @@ export async function candidates(): Promise<Cand[]> {
   if (sb) {
     const { data } = await sb.from('recipes').select('id,title,category,prompt').order('created_at', { ascending: false }).limit(300);
     for (const r of (data as Cand[] | null) || []) out.push(r);
+    const { data: oc } = await sb.from('ttkk_outcomes').select('id,outcome');
+    const map = Object.fromEntries(((oc as { id: string; outcome: string }[] | null) || []).map((x) => [x.id, x.outcome]));
+    for (const r of out) r.outcome = map[r.id];
   }
   return out;
 }
 
 const list = (c: Cand[]) =>
-  c.map((r) => `- id=${r.id} | ${r.category} | ${r.title} | ${(r.prompt || '').replace(/\s+/g, ' ').slice(0, 160)}`).join('\n');
+  c.map((r) => `- id=${r.id} | ${r.title} | 결과물: ${r.outcome || (r.prompt || '').replace(/\s+/g, ' ').slice(0, 160)}`).join('\n');
 
 const ASK = (c: Cand[], caption: string, withVideo: boolean) => `너는 AI 프롬프트 공유 사이트 "딸깍"의 매칭 담당이야.
 사용자가 인스타 릴스를 보냈어.${withVideo ? ' 영상이 같이 첨부돼 있어. 영상 화면과 자막·음성을 먼저 보고 판단해.' : ''}
@@ -45,7 +48,8 @@ const ASK = (c: Cand[], caption: string, withVideo: boolean) => `너는 AI 프�
 - 캡션의 홍보 문구("댓글 남기면 DM으로 보내드려요", 해시태그, 계정 홍보)는 판단 근거로 쓰지 마.
 - 사람이 카메라 보고 말만 하는 영상이면, 말하는 내용이 소개하는 결과물이 뭔지로 판단해.
 
-2단계: 아래 ㄸㄲ 목록 중 "같은 종류의 결과물을 만드는" ㄸㄲ을 골라.
+2단계: 아래 ㄸㄲ 목록의 "결과물" 설명과 1단계 답을 비교해서, 같은 종류의 결과물을 만드는 ㄸㄲ을 골라.
+- 제목이 아니라 "결과물" 설명끼리 비교해.
 - 단어가 겹친다고 고르지 마. 결과물의 종류와 만드는 방식이 같아야 해.
 - 확실히 같은 게 없으면 id는 null. 억지로 고르는 것보다 null이 나아.
 

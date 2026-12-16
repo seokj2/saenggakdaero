@@ -21,3 +21,7 @@ alter table public.ig_reels enable row level security;
 alter table public.ig_dm_log enable row level security;
 -- 정책 없음: 서비스 롤 키로만 읽고 씀
 alter table public.ig_dm_log add column if not exists send_error text;
+
+-- ㄸㄲ 결과물 설명 (릴스 매칭용)
+create table if not exists ttkk_outcomes (id text primary key, outcome text not null, updated_at timestamptz default now());
+alter table ttkk_outcomes enable row level security;

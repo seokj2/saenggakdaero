@@ -5,6 +5,7 @@ import { after, NextResponse } from 'next/server';
 import { admin, candidates, matchReel, replyCard, replyText, type Match } from '@/lib/reelmatch';
 import { SITE } from '@/lib/site';
 import { getRecipe } from '@/lib/db';
+import { fillMissing } from '@/lib/outcomes';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -203,6 +204,7 @@ export async function POST(req: Request) {
   const msgs = (body.entry || []).flatMap((e) => e.messaging || []);
   after(async () => {
     for (const m of msgs) await handle(m).catch(() => {});
+    await fillMissing(3).catch(() => {}); // 새로 올라온 ㄸㄲ 설명 채우기
   });
   return NextResponse.json({ ok: true });
 }
