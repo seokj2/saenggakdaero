@@ -92,16 +92,39 @@ async function postback(from: string, payload: string, me?: string) {
   }
 }
 
+// 봇이 보내는 문장 앞부분. 에코 중 이걸로 시작하지 않는 글은 운영자가 직접 쓴 것
+const HINT = '인스타에서 AI 릴스를 이 DM으로 공유해 주시면, 딸깍에서 비슷한 ㄸㄲ을 찾아 링크로 보내드려요.';
+const BOT = [HINT, '보고 따라 하고 싶은', '오늘은 여기까지', '오늘 요청이 많아서', '이거랑 비슷한', '아직 딱 맞는', 'AI로 만든 릴스를', '지금은 분석이', 'https://'].map((t) => t.slice(0, 8));
+const HUMAN_HOLD = 12 * 36e5; // 운영자가 직접 답하면 12시간 동안 봇 글 답장 멈춤
+
+async function recent(sb: ReturnType<typeof admin>, who: string, mark: string, ms: number) {
+  if (!sb) return false;
+  const { count } = await sb.from('ig_dm_log').select('*', { count: 'exact', head: true }).eq('sender', who).eq('send_error', mark).gte('created_at', new Date(Date.now() - ms).toISOString());
+  return (count ?? 0) > 0;
+}
+
 async function handle(m: Msg) {
   const from = m.sender?.id;
   const me = m.recipient?.id;
   await ensureIce(me);
   if (from && m.postback?.payload) return void (await postback(from, m.postback.payload, me));
   const msg = m.message;
-  if (!from || !msg || msg.is_echo) return;
+  if (msg?.is_echo) {
+    // 운영자가 앱에서 직접 쓴 메시지면 그 상대와의 대화는 사람이 맡음
+    const to = m.recipient?.id, t = msg.text?.trim();
+    if (to && t && !BOT.some((b) => t.startsWith(b))) await admin()?.from('ig_dm_log').insert({ sender: to, analyzed: false, send_error: 'human' });
+    return;
+  }
+  if (!from || !msg) return;
   const reel = msg.attachments?.find((a) => a.type === 'ig_reel' || a.type === 'reel');
   if (!reel) {
-    if (msg.text) await send(from, '인스타에서 AI 릴스를 이 DM으로 공유해 주시면, 딸깍에서 비슷한 ㄸㄲ을 찾아 링크로 보내드려요.', me);
+    // 글만 보낸 경우: 사람이 대화 중이거나, 하루 안에 이미 안내했으면 조용히
+    if (!msg.text) return;
+    const sb0 = admin();
+    if (await recent(sb0, from, 'human', HUMAN_HOLD)) return;
+    if (await recent(sb0, from, 'hint', 864e5)) return;
+    await send(from, HINT, me);
+    await sb0?.from('ig_dm_log').insert({ sender: from, analyzed: false, send_error: 'hint' });
     return;
   }
   const sb = admin();
