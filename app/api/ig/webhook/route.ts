@@ -73,7 +73,7 @@ async function handle(m: Msg) {
   let result: Match | null = null;
   if (sb && reelId) {
     const { data } = await sb.from('ig_reels').select('result').eq('reel_id', reelId).maybeSingle();
-    if (data?.result) result = data.result as Match;
+    if (data?.result && (data.result as Match).shows !== undefined) result = data.result as Match; // 옛 방식 결과는 다시 분석
   }
   if (!result && sb) {
     const [{ count: mine }, { count: all }] = await Promise.all([
