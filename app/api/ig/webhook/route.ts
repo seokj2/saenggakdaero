@@ -82,6 +82,26 @@ const card = (title: string, subtitle: string, url: string, button: string) => (
   attachment: { type: 'template', payload: { template_type: 'generic', elements: [{ title: title.slice(0, 80), subtitle, buttons: [{ type: 'web_url', url, title: button }] }] } },
 });
 
+// 공식 계정 게시물 중 캡션에 /r/<id> 가 적힌 것: ㄸㄲ id → 게시물 id (10분 캐시)
+let posts: { at: number; map: Record<string, string> } = { at: 0, map: {} };
+async function officialPost(id: string, me?: string): Promise<string | null> {
+  const token = process.env.IG_ACCESS_TOKEN;
+  if (!token || !me) return null;
+  if (Date.now() - posts.at > 6e5) {
+    const map: Record<string, string> = {};
+    try {
+      const r = await fetch(`https://graph.facebook.com/v24.0/${me}/media?fields=id,caption&limit=100`, { headers: { authorization: `Bearer ${token}` } });
+      const j = (await r.json()) as { data?: { id: string; caption?: string }[] };
+      // 최신 글이 먼저 오므로, 같은 ㄸㄲ이 여러 번 올라오면 최신 것 사용
+      for (const p of j.data || []) for (const x of (p.caption || '').matchAll(/\/r\/([\w-]+)/g)) map[x[1]] ??= p.id;
+      posts = { at: Date.now(), map };
+    } catch {
+      return null;
+    }
+  }
+  return posts.map[id] || null;
+}
+
 async function postback(from: string, payload: string, me?: string) {
   if (payload === 'HOW') return send(from, '보고 따라 하고 싶은 AI 릴스에서 공유 버튼을 눌러 이 DM으로 보내주세요. 비슷한 ㄸㄲ을 찾아드려요.', me);
   if (payload === 'SITE') return send(from, card('딸깍', 'AI 잘 쓰는 사람이 만든 걸 그대로 딸깍', SITE, '딸깍 열기'), me);
@@ -153,7 +173,12 @@ async function handle(m: Msg) {
     if (fresh && result && reelId) await sb.from('ig_reels').upsert({ reel_id: reelId, caption: caption.slice(0, 2000), result });
   }
   let img: string | undefined;
-  if (result?.id) {
+  const post = result?.id && result.ai ? await officialPost(result.id, me) : null;
+  if (post) {
+    // 공식 릴스를 먼저 보내고, 카드는 이미지 없이
+    const e = await send(from, { attachment: { type: 'MEDIA_SHARE', payload: { id: post } } }, me);
+    if (e) console.error('ig media share', e);
+  } else if (result?.id) {
     try {
       const r = await getRecipe(result.id);
       const s = r?.medias.find((x) => !x.video)?.src || r?.medias[0]?.poster;

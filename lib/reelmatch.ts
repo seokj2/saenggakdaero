@@ -135,10 +135,7 @@ export function replyCard(m: Match | null, img?: string): object | null {
               subtitle: (m.hook || '이거랑 비슷한 ㄸㄲ이에요').slice(0, 80),
               ...(img ? { image_url: img } : {}),
               default_action: { type: 'web_url', url: `${SITE}/r/${m.id}` },
-              buttons: [
-                { type: 'web_url', url: `${SITE}/r/${m.id}#try`, title: '프롬프트 바로 보기' },
-                { type: 'web_url', url: `${SITE}/r/${m.id}`, title: '결과물 먼저 보기' },
-              ],
+              buttons: [{ type: 'web_url', url: `${SITE}/r/${m.id}#try`, title: 'ㄸㄲ!' }],
             },
           ],
         },
