@@ -1,0 +1,93 @@
+// 인스타 DM 웹훅: 릴스를 공유받으면 비슷한 ㄸㄲ 링크로 답장.
+// 필요한 환경변수: IG_VERIFY_TOKEN, IG_APP_SECRET, IG_ACCESS_TOKEN, GEMINI_API_KEY, SUPABASE_SERVICE_ROLE_KEY
+import { createHmac, timingSafeEqual } from 'crypto';
+import { after, NextResponse } from 'next/server';
+import { admin, matchReel, replyText, type Match } from '@/lib/reelmatch';
+
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
+const PER_USER_DAY = 5;
+const ALL_DAY = 200;
+const GRAPH = 'https://graph.instagram.com/v24.0';
+
+// 메타의 주소 확인
+export async function GET(req: Request) {
+  const u = new URL(req.url);
+  const ok = u.searchParams.get('hub.mode') === 'subscribe' && !!process.env.IG_VERIFY_TOKEN && u.searchParams.get('hub.verify_token') === process.env.IG_VERIFY_TOKEN;
+  return ok ? new NextResponse(u.searchParams.get('hub.challenge') || '', { status: 200 }) : new NextResponse('forbidden', { status: 403 });
+}
+
+function signed(raw: string, sig: string | null) {
+  const secret = process.env.IG_APP_SECRET;
+  if (!secret || !sig?.startsWith('sha256=')) return false;
+  const want = Buffer.from('sha256=' + createHmac('sha256', secret).update(raw).digest('hex'));
+  const got = Buffer.from(sig);
+  return want.length === got.length && timingSafeEqual(want, got);
+}
+
+type Att = { type?: string; payload?: { url?: string; title?: string; reel_video_id?: string; id?: string | number } };
+type Msg = { sender?: { id?: string }; message?: { mid?: string; is_echo?: boolean; text?: string; attachments?: Att[] } };
+
+async function send(to: string, text: string) {
+  const token = process.env.IG_ACCESS_TOKEN;
+  if (!token) return;
+  await fetch(`${GRAPH}/me/messages`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ recipient: { id: to }, message: { text } }),
+  }).catch(() => {});
+}
+
+async function handle(m: Msg) {
+  const from = m.sender?.id;
+  const msg = m.message;
+  if (!from || !msg || msg.is_echo) return;
+  const reel = msg.attachments?.find((a) => a.type === 'ig_reel' || a.type === 'reel');
+  if (!reel) {
+    if (msg.text) await send(from, '인스타에서 AI 릴스를 이 DM으로 공유해 주시면, 딸깍에서 비슷한 ㄸㄲ을 찾아 링크로 보내드려요.');
+    return;
+  }
+  const sb = admin();
+  const reelId = String(reel.payload?.reel_video_id || reel.payload?.id || '');
+  const caption = reel.payload?.title || '';
+  const day = new Date(Date.now() - 864e5).toISOString();
+
+  // 같은 릴스는 저장된 결과 재사용
+  let result: Match | null = null;
+  if (sb && reelId) {
+    const { data } = await sb.from('ig_reels').select('result').eq('reel_id', reelId).maybeSingle();
+    if (data?.result) result = data.result as Match;
+  }
+  if (!result && sb) {
+    const [{ count: mine }, { count: all }] = await Promise.all([
+      sb.from('ig_dm_log').select('*', { count: 'exact', head: true }).eq('sender', from).eq('analyzed', true).gte('created_at', day),
+      sb.from('ig_dm_log').select('*', { count: 'exact', head: true }).eq('analyzed', true).gte('created_at', day),
+    ]);
+    if ((mine ?? 0) >= PER_USER_DAY) return send(from, '오늘은 여기까지 찾아드릴 수 있어요. 내일 다시 보내주세요.');
+    if ((all ?? 0) >= ALL_DAY) return send(from, '오늘 요청이 많아서 잠깐 쉬어요. 내일 다시 보내주세요.');
+  }
+  const fresh = !result;
+  if (fresh) result = await matchReel(caption, reel.payload?.url);
+  if (sb) {
+    if (fresh && result && reelId) await sb.from('ig_reels').upsert({ reel_id: reelId, caption: caption.slice(0, 2000), result });
+    await sb.from('ig_dm_log').insert({ sender: from, reel_id: reelId || null, analyzed: fresh && !!result, matched: result?.id ?? null });
+  }
+  await send(from, replyText(result));
+}
+
+export async function POST(req: Request) {
+  const raw = await req.text();
+  if (!signed(raw, req.headers.get('x-hub-signature-256'))) return new NextResponse('bad signature', { status: 401 });
+  let body: { object?: string; entry?: { messaging?: Msg[] }[] };
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return new NextResponse('bad json', { status: 400 });
+  }
+  const msgs = (body.entry || []).flatMap((e) => e.messaging || []);
+  after(async () => {
+    for (const m of msgs) await handle(m).catch(() => {});
+  });
+  return NextResponse.json({ ok: true });
+}
