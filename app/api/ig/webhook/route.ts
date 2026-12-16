@@ -19,11 +19,14 @@ export async function GET(req: Request) {
 }
 
 function signed(raw: string, sig: string | null) {
-  const secret = process.env.IG_APP_SECRET;
-  if (!secret || !sig?.startsWith('sha256=')) return false;
-  const want = Buffer.from('sha256=' + createHmac('sha256', secret).update(raw).digest('hex'));
+  // 메타 앱 시크릿 / 인스타 앱 시크릿 중 맞는 쪽으로 확인
+  const secrets = [process.env.IG_APP_SECRET, process.env.META_APP_SECRET].filter((x): x is string => !!x);
+  if (!secrets.length || !sig?.startsWith('sha256=')) return false;
   const got = Buffer.from(sig);
-  return want.length === got.length && timingSafeEqual(want, got);
+  return secrets.some((secret) => {
+    const want = Buffer.from('sha256=' + createHmac('sha256', secret).update(raw).digest('hex'));
+    return want.length === got.length && timingSafeEqual(want, got);
+  });
 }
 
 type Att = { type?: string; payload?: { url?: string; title?: string; reel_video_id?: string; id?: string | number } };
