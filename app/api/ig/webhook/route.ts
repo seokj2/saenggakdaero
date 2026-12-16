@@ -4,6 +4,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { after, NextResponse } from 'next/server';
 import { admin, candidates, matchReel, replyCard, replyText, type Match } from '@/lib/reelmatch';
 import { SITE } from '@/lib/site';
+import { getRecipe } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -136,7 +137,7 @@ async function handle(m: Msg) {
   let result: Match | null = null;
   if (sb && reelId) {
     const { data } = await sb.from('ig_reels').select('result').eq('reel_id', reelId).maybeSingle();
-    if (data?.result && (data.result as Match).shows !== undefined) result = data.result as Match; // 옛 방식 결과는 다시 분석
+    if (data?.result && (data.result as Match).hook !== undefined) result = data.result as Match; // 옛 방식 결과는 다시 분석
   }
   if (!result && sb) {
     const [{ count: mine }, { count: all }] = await Promise.all([
@@ -151,7 +152,15 @@ async function handle(m: Msg) {
   if (sb) {
     if (fresh && result && reelId) await sb.from('ig_reels').upsert({ reel_id: reelId, caption: caption.slice(0, 2000), result });
   }
-  const card = replyCard(result);
+  let img: string | undefined;
+  if (result?.id) {
+    try {
+      const r = await getRecipe(result.id);
+      const s = r?.medias.find((x) => !x.video)?.src || r?.medias[0]?.poster;
+      if (s) img = s.startsWith('http') ? s : SITE + s;
+    } catch {}
+  }
+  const card = replyCard(result, img);
   let err = card ? await send(from, card, me) : 'no card';
   if (err) err = (card ? 'card: ' + err + ' / ' : '') + ((await send(from, replyText(result), me)) || 'text ok');
   if (sb) await sb.from('ig_dm_log').insert({ sender: from, reel_id: reelId || null, analyzed: fresh && !!result, matched: result?.id ?? null, send_error: err });

@@ -12,6 +12,7 @@ export type Match = {
   title?: string;
   shows?: string; // 릴스가 실제로 보여주는 결과물
   reason?: string; // 고른 이유
+  hook?: string; // 카드에 쓸 한 줄
 };
 
 type Cand = { id: string; title: string; category: string; prompt: string };
@@ -54,7 +55,7 @@ const ASK = (c: Cand[], caption: string, withVideo: boolean) => `너는 AI 프�
 ㄸㄲ 목록:
 ${list(c)}
 
-JSON 하나만 답해: {"ai": AI 결과물이나 AI 도구를 다루는 릴스면 true, "shows": "1단계 답", "id": "고른 id 또는 null", "confidence": 0~1, "reason": "고른(또는 안 고른) 이유 한 줄", "summary": "릴스 내용 한 줄"}`;
+JSON 하나만 답해: {"ai": AI 결과물이나 AI 도구를 다루는 릴스면 true, "shows": "1단계 답", "id": "고른 id 또는 null", "confidence": 0~1, "reason": "고른(또는 안 고른) 이유 한 줄", "hook": "고른 ㄸㄲ이 있으면, 이 릴스를 본 사람에게 그 ㄸㄲ으로 뭘 만들 수 있는지 25자 안쪽 한국어 한 문장 (예: \"내 사진으로 이런 3D 콩트 영상 만들기\"), 없으면 빈 문자열", "summary": "릴스 내용 한 줄"}`;
 
 async function gemini(parts: unknown[]): Promise<Omit<Match, 'via'> | null> {
   const key = process.env.GEMINI_API_KEY;
@@ -72,6 +73,7 @@ async function gemini(parts: unknown[]): Promise<Omit<Match, 'via'> | null> {
     return {
       shows: String(o.shows || '').slice(0, 200),
       reason: String(o.reason || '').slice(0, 300),
+      hook: String(o.hook || '').slice(0, 60),
       ai: !!o.ai,
       summary: String(o.summary || '').slice(0, 200),
       id: typeof o.id === 'string' && o.id !== 'null' ? o.id : null,
@@ -119,7 +121,7 @@ export function replyText(m: Match | null): string {
 const matched = (m: Match) => !!m.id && m.confidence >= (m.via === 'video' ? 0.7 : 0.85);
 
 // 링크 대신 버튼 카드로 보내는 메시지. 실패하면 replyText로 대신 보냄.
-export function replyCard(m: Match | null): object | null {
+export function replyCard(m: Match | null, img?: string): object | null {
   if (!m || !m.ai) return null;
   if (matched(m))
     return {
@@ -127,7 +129,18 @@ export function replyCard(m: Match | null): object | null {
         type: 'template',
         payload: {
           template_type: 'generic',
-          elements: [{ title: (m.title || '비슷한 ㄸㄲ').slice(0, 80), subtitle: '이거랑 비슷한 ㄸㄲ이에요', buttons: [{ type: 'web_url', url: `${SITE}/r/${m.id}`, title: 'ㄸㄲ 보기' }] }],
+          elements: [
+            {
+              title: (m.title || '비슷한 ㄸㄲ').slice(0, 80),
+              subtitle: (m.hook || '이거랑 비슷한 ㄸㄲ이에요').slice(0, 80),
+              ...(img ? { image_url: img } : {}),
+              default_action: { type: 'web_url', url: `${SITE}/r/${m.id}` },
+              buttons: [
+                { type: 'web_url', url: `${SITE}/r/${m.id}#try`, title: '프롬프트 바로 보기' },
+                { type: 'web_url', url: `${SITE}/r/${m.id}`, title: '결과물 먼저 보기' },
+              ],
+            },
+          ],
         },
       },
     };
