@@ -6,7 +6,15 @@ import { claudeUrl, fitsClaude, fitsUrl, gptUrl, type Media, type Recipe } from 
 import { track, useMe } from '@/lib/useMe';
 import { Avatar } from './Avatar';
 
-const copyText = (t: string) => navigator.clipboard?.writeText(t).catch(() => {});
+// 클립보드 권한이 막힌 브라우저(앱 안 브라우저 등)에서도 되게 예전 방식으로 한 번 더
+const copyText = async (t: string) => {
+  try { await navigator.clipboard.writeText(t); return; } catch {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  } catch {}
+};
 
 export function AiButtons({ p, ai, rid, higgsRef }: { p: string; ai: string[]; rid: string; higgsRef?: string }) {
   const [msg, setMsg] = useState('');
@@ -27,7 +35,7 @@ export function AiButtons({ p, ai, rid, higgsRef }: { p: string; ai: string[]; r
             복사하고 Higgsfield 열기{higgsRef && <span className="badge-ref">추천 링크 포함</span>}
           </a>
         )}
-        <button type="button" onClick={() => { open(); copyText(p); say('복사했어요'); }}>복사</button>
+        <button type="button" onClick={() => { open(); copyText(p); say(ai.includes('code') ? '복사했어요. Claude 앱 Code 탭에 붙여넣으세요' : '복사했어요'); }}>{ai.includes('code') ? '프롬프트 복사' : '복사'}</button>
       </div>
       {msg && <p className="note ok">{msg}</p>}
     </>

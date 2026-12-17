@@ -91,6 +91,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
             <>
               <div style={{ marginTop: 12 }}><AiButtons p={x.prompt} ai={x.ai} rid={x.id} higgsRef={higgsRef} /></div>
               {x.needsPhoto && <p className="note">열리면 사진만 첨부해서 보내세요.</p>}
+              {x.fnote && <p className="note" dangerouslySetInnerHTML={{ __html: x.fnote }} />}
               <details className="pd"><summary>프롬프트 보기</summary><pre className="p">{x.prompt}</pre>
                 {x.example && <><b style={{ fontSize: 13 }}>예시 입력</b><pre className="p">{x.example}</pre></>}</details>
             </>
