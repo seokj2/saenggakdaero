@@ -16,11 +16,16 @@ function Item({ r, reload }: { r: Row; reload: () => void }) {
   const v = r.verify;
   const best = v?.rounds.length ? v.rounds.reduce((a, b) => (b.score >= a.score ? b : a)) : null;
   const run = async () => {
-    for (let i = 0; i < 5; i++) {
-      setBusy(`${(v?.rounds.length || 0) + i + 1}번째 돌리는 중`);
+    const NAME: Record<string, string> = { write: '프롬프트 쓰는 중', talk: '대화해보는 중', judge: '평가하는 중' };
+    for (let i = 0; i < 40; i++) {
       const j = await fetch('/api/admin/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: r.id }) }).then((x) => x.json()).catch(() => null);
-      if (!j?.ok || j.done) break;
+      if (!j?.ok || j.done) { if (!j?.ok) setBusy('실패: ' + (j?.error || '서버')); break; }
+      const n = j.verify.rounds.length + (j.verify.step ? 1 : 0);
+      const next = j.verify.step ? (j.verify.step.stage === 'talk' ? 'talk' : 'judge') : 'write';
+      setBusy(`${n}번째 · ${NAME[next]}`);
+      if (j.stage === 'judge') reload();
     }
+    if (!busy.startsWith('실패')) setBusy('');
     setBusy('');
     reload();
   };

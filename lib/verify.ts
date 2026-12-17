@@ -4,7 +4,7 @@ import { admin } from './sbadmin';
 
 type Deep = Record<string, unknown>;
 export type Round = { n: number; prompt: string; talk: { who: 'ai' | 'user'; text: string }[]; score: number; problems: string[]; good: string[]; at: string };
-export type Verify = { rounds: Round[]; best?: number; status: 'running' | 'done' | 'failed'; error?: string };
+export type Verify = { rounds: Round[]; best?: number; status: 'running' | 'done' | 'failed'; error?: string; step?: { stage: 'talk' | 'judge'; prompt: string; talk: Round['talk'] } };
 
 const PASS = 85;
 const MAX_ROUNDS = 4;
@@ -69,7 +69,7 @@ ${talk.map((t) => (t.who === 'ai' ? '[Claude]\n' : '[사용자]\n') + t.text).jo
 엄격하게 평가해. 기준: 이 대화대로 가면 사용자가 릴스의 결과에 실제로 도달하는가, 사실(도구·메뉴·가격)이 맞는가, 초보가 막힐 곳이 없는가, 사람이 할 일이 분명한가, 과장·빠진 부분을 짚었는가, 군더더기가 없는가.
 JSON으로만 답해: {"score": 0~100, "problems": ["고쳐야 할 점, 구체적으로"], "good": ["유지할 점"]}`;
 
-/** 한 바퀴: 프롬프트 작성(또는 수정) → 대화 3턴 시뮬레이션 → 평가 */
+/** 한 단계씩 (서버 시간 제한 때문에): 프롬프트 작성 → 대화 한 턴씩 → 평가 */
 export async function verifyRound(reelId: string) {
   const sb = admin()!;
   const { data } = await sb.from('ig_reels').select('result').eq('reel_id', reelId).maybeSingle();
@@ -77,42 +77,58 @@ export async function verifyRound(reelId: string) {
   const deep = result.deep as Deep | undefined;
   if (!deep) return { ok: false, error: '자세한 분석 없음' };
   const v: Verify = (result.verify as Verify) || { rounds: [], status: 'running' };
-  const save = async () => { await sb.from('ig_reels').update({ result: { ...result, verify: v } }).eq('reel_id', reelId); };
+  const save = async () => {
+    const { data: now } = await sb.from('ig_reels').select('result').eq('reel_id', reelId).maybeSingle();
+    await sb.from('ig_reels').update({ result: { ...((now?.result as object) || result), verify: v } }).eq('reel_id', reelId);
+  };
+  const fail = async (e: string) => { v.error = e; await save(); return { ok: false, error: e }; };
   const prev = v.rounds.length ? v.rounds.reduce((a, b) => (b.score >= a.score ? b : a)) : undefined;
-  if (prev && (prev.score >= PASS || v.rounds.length >= MAX_ROUNDS)) { v.status = 'done'; await save(); return { ok: true, done: true, verify: v }; }
 
-  const w = await claude(WRITE(deep, prev), { max: 8000 });
-  const prompt = w.ok ? String(parse(w.text)?.prompt || '') : '';
-  if (!prompt) { v.status = 'failed'; v.error = w.ok ? 'prompt parse' : w.error; await save(); return { ok: false, error: v.error }; }
-
-  const talk: Round['talk'] = [];
-  const history: { role: 'user' | 'assistant'; content: string }[] = [{ role: 'user', content: prompt }];
-  for (let t = 0; t < 3; t++) {
-    const a = await claudeChat(history);
-    if (!a) break;
-    talk.push({ who: 'ai', text: a });
-    history.push({ role: 'assistant', content: a });
-    if (t === 2) break;
-    const u = await claude(USER_SIM(deep, talk), { model: 'claude-sonnet-5-5', max: 600 });
-    if (!u.ok || !u.text.trim()) break;
-    talk.push({ who: 'user', text: u.text.trim() });
-    history.push({ role: 'user', content: u.text.trim() });
+  if (!v.step) {
+    if (prev && (prev.score >= PASS || v.rounds.length >= MAX_ROUNDS)) { v.status = 'done'; await save(); return { ok: true, done: true, verify: v }; }
+    const w = await claude(WRITE(deep, prev), { max: 8000 });
+    const prompt = w.ok ? String(parse(w.text)?.prompt || '') : '';
+    if (!prompt) return fail(w.ok ? '프롬프트 형식 오류' : String(w.error));
+    v.status = 'running'; v.error = undefined;
+    v.step = { stage: 'talk', prompt, talk: [] };
+    await save();
+    return { ok: true, done: false, stage: 'write', verify: v };
   }
 
-  const j = await claude(JUDGE(deep, prompt, talk), { max: 4000 });
+  const s = v.step;
+  if (s.stage === 'talk') {
+    const history: { role: 'user' | 'assistant'; content: string }[] = [{ role: 'user', content: s.prompt }];
+    for (const m of s.talk) history.push({ role: m.who === 'ai' ? 'assistant' : 'user', content: m.text });
+    const a = await claudeChat(history);
+    if (!a) return fail('대화 실패');
+    s.talk.push({ who: 'ai', text: a });
+    const turns = s.talk.filter((m) => m.who === 'ai').length;
+    if (turns >= 3) s.stage = 'judge';
+    else {
+      const u = await claude(USER_SIM(deep, s.talk), { model: 'claude-sonnet-5-5', max: 600 });
+      if (u.ok && u.text.trim()) s.talk.push({ who: 'user', text: u.text.trim() });
+      else s.stage = 'judge';
+    }
+    await save();
+    return { ok: true, done: false, stage: 'talk', verify: v };
+  }
+
+  const j = await claude(JUDGE(deep, s.prompt, s.talk), { max: 4000 });
   const g = j.ok ? parse(j.text) : null;
+  if (!g) return fail(j.ok ? '평가 형식 오류' : String(j.error));
   const round: Round = {
-    n: v.rounds.length + 1, prompt, talk,
-    score: Math.max(0, Math.min(100, Number(g?.score) || 0)),
-    problems: (Array.isArray(g?.problems) ? g!.problems : []).map(String).slice(0, 10),
-    good: (Array.isArray(g?.good) ? g!.good : []).map(String).slice(0, 6),
+    n: v.rounds.length + 1, prompt: s.prompt, talk: s.talk,
+    score: Math.max(0, Math.min(100, Number(g.score) || 0)),
+    problems: (Array.isArray(g.problems) ? g.problems : []).map(String).slice(0, 10),
+    good: (Array.isArray(g.good) ? g.good : []).map(String).slice(0, 6),
     at: new Date().toISOString(),
   };
   v.rounds.push(round);
+  v.step = undefined;
   v.best = v.rounds.reduce((a, b) => (b.score >= v.rounds[a].score ? b.n - 1 : a), 0);
   v.status = round.score >= PASS || v.rounds.length >= MAX_ROUNDS ? 'done' : 'running';
   await save();
-  return { ok: true, done: v.status === 'done', verify: v };
+  return { ok: true, done: v.status === 'done', stage: 'judge', verify: v };
 }
 
 /** claude.ai 채팅처럼 여러 턴 대화 */
