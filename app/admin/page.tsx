@@ -27,16 +27,14 @@ export default function Admin() {
         </div>
         <div className="b scroll">
           {rows === null ? <p className="empty">불러오는 중</p> : shown.length ? (
-            <table className="tb"><thead><tr><th>시간</th><th>보낸 사람</th><th>종류</th><th>결과</th><th>릴스 내용</th><th>판단 이유</th><th>오류</th></tr></thead><tbody>
+            <table className="tb adm"><colgroup><col style={{ width: 96 }} /><col style={{ width: '22%' }} /><col /><col /></colgroup>
+              <thead><tr><th>시간</th><th>결과</th><th>릴스 내용</th><th>판단 이유</th></tr></thead><tbody>
               {shown.map((r) => (
                 <tr key={r.id}>
-                  <td style={{ whiteSpace: 'nowrap' }}>{when(r.at)}</td>
-                  <td className="mono">…{r.who}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>{KIND[r.kind]}</td>
-                  <td>{r.result}</td>
+                  <td className="nw">{when(r.at)}<br /><span className="sub">{KIND[r.kind]} · {r.who}</span></td>
+                  <td>{r.result || '-'}{r.err && r.err !== 'text ok' && <div className="bad">{r.err}</div>}</td>
                   <td>{r.summary}</td>
-                  <td>{r.reason}</td>
-                  <td style={{ color: r.err ? '#c0392b' : undefined }}>{r.err === 'text ok' ? '' : r.err}</td>
+                  <td className="sub">{r.reason}</td>
                 </tr>
               ))}
             </tbody></table>

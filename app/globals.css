@@ -731,3 +731,11 @@ body{word-break:keep-all;overflow-wrap:anywhere}
   .shorts{background:#0f1013}
 }
 .sh-cap{pointer-events:none}.sh-cap>*{pointer-events:auto}
+
+/* 관리자 DM 기록 */
+table.adm{table-layout:fixed;min-width:640px}
+table.adm th{white-space:nowrap}
+table.adm td{line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+table.adm .nw{white-space:nowrap}
+table.adm .sub{color:var(--mut,#777);font-size:12px}
+table.adm .bad{color:#c0392b;font-size:12px;margin-top:4px}
