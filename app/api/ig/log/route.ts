@@ -1,4 +1,4 @@
-// 관리자용: 최근 DM 처리 기록 보기 (브라우저에서 로그인한 채로 열기)
+// 관리자용: 최근 인스타 DM 처리 기록
 import { NextResponse } from 'next/server';
 import { serverClient } from '@/lib/supabase';
 import { admin } from '@/lib/reelmatch';
@@ -9,12 +9,27 @@ export async function GET() {
   const sb = await serverClient();
   const { data } = sb ? await sb.auth.getUser() : { data: { user: null } };
   const uid = data.user?.id;
-  if (!sb || !uid) return NextResponse.json({ ok: false, why: '로그인 필요' }, { status: 401 });
+  if (!sb || !uid) return NextResponse.json({ ok: false }, { status: 401 });
   const { data: p } = await sb.from('profiles').select('is_admin').eq('id', uid).maybeSingle();
   if (!p?.is_admin) return NextResponse.json({ ok: false }, { status: 403 });
   const a = admin()!;
-  const { data: log } = await a.from('ig_dm_log').select('created_at,reel_id,analyzed,matched,send_error').order('id', { ascending: false }).limit(10);
-  const ids = (log || []).map((x) => x.reel_id).filter(Boolean);
-  const { data: reels } = await a.from('ig_reels').select('reel_id,caption,result').in('reel_id', ids.length ? ids : ['-']);
-  return NextResponse.json({ log, reels });
+  const { data: log } = await a.from('ig_dm_log').select('id,created_at,sender,reel_id,analyzed,matched,send_error').order('id', { ascending: false }).limit(50);
+  const ids = [...new Set((log || []).map((x) => x.reel_id).filter(Boolean))];
+  const { data: reels } = ids.length ? await a.from('ig_reels').select('reel_id,caption,result').in('reel_id', ids) : { data: [] };
+  const byReel = Object.fromEntries((reels || []).map((r) => [r.reel_id, r]));
+  const rows = (log || []).map((l) => {
+    const r = l.reel_id ? byReel[l.reel_id] : null;
+    const m = (r?.result || {}) as { summary?: string; reason?: string; title?: string; skills?: { r: string }[]; skillIntro?: boolean; output?: string };
+    return {
+      id: l.id,
+      at: l.created_at,
+      who: String(l.sender || '').slice(-4),
+      kind: l.send_error === 'human' ? 'human' : l.send_error === 'hint' ? 'hint' : l.reel_id ? 'reel' : 'text',
+      result: m.skillIntro ? (m.skills?.length ? '스킬: ' + m.skills.map((k) => k.r).join(', ') : '스킬 (딸깍에 없음)') : l.matched ? 'ㄸㄲ: ' + (m.title || l.matched) : m.output === 'none' ? '설명 위주' : r ? '맞는 것 없음' : '',
+      summary: m.summary || '',
+      reason: m.reason || '',
+      err: l.send_error && !['human', 'hint'].includes(l.send_error) ? l.send_error : '',
+    };
+  });
+  return NextResponse.json({ ok: true, rows });
 }
