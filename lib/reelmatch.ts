@@ -109,9 +109,10 @@ async function gemini(parts: unknown[]): Promise<Record<string, unknown> | null>
   const j = await r.json();
   const text: string = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '';
   try {
-    return JSON.parse(text);
+    return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ''));
   } catch {
-    lastError = 'bad json';
+    const why = j?.candidates?.[0]?.finishReason || j?.promptFeedback?.blockReason || '';
+    lastError = `bad json ${why} ${text.slice(0, 120)}`;
     return null;
   }
 }
