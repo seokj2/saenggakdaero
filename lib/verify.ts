@@ -40,11 +40,11 @@ ${prev.prompt}
 </prompt>
 이전 프롬프트로 실제 돌려본 결과 받은 지적 (점수 ${prev.score}/100):
 ${prev.problems.map((p) => '- ' + p).join('\n')}
-지적을 모두 고친 새 프롬프트를 써. 잘된 점은 유지해:
+이전 프롬프트를 바탕으로 지적된 부분만 고쳐. 잘된 점과 나머지 문장은 그대로 둬. 새 내용을 더하는 만큼 덜 중요한 내용을 줄여서, 전체 길이가 이전보다 길어지지 않게 해. 잘된 점:
 ${prev.good.map((p) => '- ' + p).join('\n')}` : `
-이 릴스를 따라 하게 만드는 프롬프트를 써.`}
+이 릴스를 따라 하게 만드는 프롬프트를 써. 3,000자 안으로.`}
 
-JSON으로만 답해: {"prompt": "사용자가 붙여넣을 프롬프트 전문"}`;
+프롬프트 전문만 <prompt>와 </prompt> 사이에 써. 그 밖에는 아무것도 쓰지 마.`;
 
 const USER_SIM = (deep: Deep, talk: Round['talk']) => `너는 인스타에서 이 릴스를 보고 따라 해보려는 AI 초보 한국인 사용자야. 릴스 내용: ${String(deep.goal || '')} / ${String(deep.result || '')}
 지금까지 대화:
@@ -66,8 +66,10 @@ ${prompt}
 ${talk.map((t) => (t.who === 'ai' ? '[Claude]\n' : '[사용자]\n') + t.text).join('\n\n').slice(0, 20000)}
 
 참고: 이건 시뮬레이션이라 사용자의 "[첨부한 사진: ...]"은 실제로 첨부된 사진으로 보고, 첨부 자체가 안 된 것처럼 판단하지 마.
+대화는 3턴까지만 진행한 시뮬레이션이야. 끝까지 못 간 것 자체는 감점하지 말고, 이 흐름대로 계속하면 결과에 도달할 수 있는지로 판단해.
 엄격하게 평가해. 기준: 이 대화대로 가면 사용자가 릴스의 결과에 실제로 도달하는가, 사실(도구·메뉴·가격)이 맞는가, 초보가 막힐 곳이 없는가, 사람이 할 일이 분명한가, 과장·빠진 부분을 짚었는가, 군더더기가 없는가.
-JSON으로만 답해: {"score": 0~100, "problems": ["고쳐야 할 점, 구체적으로"], "good": ["유지할 점"]}`;
+점수 배분: 목표 도달 가능성 30, 사실 정확성 20, 초보가 막히지 않음 20, 사람이 할 일의 명확함 10, 과장·빠진 부분 짚기 10, 간결함 10.
+JSON으로만 답해: {"score": 0~100, "problems": ["가장 중요한 것부터 최대 5개, 구체적으로"], "good": ["유지할 점"]}`;
 
 /** 한 단계씩 (서버 시간 제한 때문에): 프롬프트 작성 → 대화 한 턴씩 → 평가 */
 export async function verifyRound(reelId: string) {
@@ -86,8 +88,9 @@ export async function verifyRound(reelId: string) {
 
   if (!v.step) {
     if (prev && (prev.score >= PASS || v.rounds.length >= MAX_ROUNDS)) { v.status = 'done'; await save(); return { ok: true, done: true, verify: v }; }
-    const w = await claude(WRITE(deep, prev), { max: 8000 });
-    const prompt = w.ok ? String(parse(w.text)?.prompt || '') : '';
+    const base = prev && v.best !== undefined ? v.rounds[v.best] : prev;
+    const w = await claude(WRITE(deep, base), { max: 16000 });
+    const prompt = w.ok ? (w.text.match(/<prompt>([\s\S]*?)<\/prompt>/)?.[1] || '').trim() : '';
     if (!prompt) return fail(w.ok ? '프롬프트 형식 오류' : String(w.error));
     v.status = 'running'; v.error = undefined;
     v.step = { stage: 'talk', prompt, talk: [] };
@@ -113,7 +116,7 @@ export async function verifyRound(reelId: string) {
     return { ok: true, done: false, stage: 'talk', verify: v };
   }
 
-  const j = await claude(JUDGE(deep, s.prompt, s.talk), { max: 4000 });
+  const j = await claude(JUDGE(deep, s.prompt, s.talk), { max: 12000 });
   const g = j.ok ? parse(j.text) : null;
   if (!g) return fail(j.ok ? '평가 형식 오류' : String(j.error));
   const round: Round = {
@@ -148,4 +151,12 @@ async function claudeChat(messages: { role: 'user' | 'assistant'; content: strin
   });
   const j = (await r.json().catch(() => null)) as { content?: { type: string; text?: string }[] } | null;
   return r.ok ? (j?.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('') : null;
+}
+
+export async function resetVerify(reelId: string) {
+  const sb = admin()!;
+  const { data } = await sb.from('ig_reels').select('result').eq('reel_id', reelId).maybeSingle();
+  const r = { ...((data?.result as Record<string, unknown>) || {}) };
+  delete r.verify;
+  await sb.from('ig_reels').update({ result: r }).eq('reel_id', reelId);
 }

@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/isadmin';
 import { admin } from '@/lib/sbadmin';
-import { verifyRound } from '@/lib/verify';
+import { resetVerify, verifyRound } from '@/lib/verify';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -18,7 +18,8 @@ export async function GET() {
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ ok: false }, { status: 403 });
-  const { id } = (await req.json().catch(() => ({}))) as { id?: string };
+  const { id, reset } = (await req.json().catch(() => ({}))) as { id?: string; reset?: boolean };
   if (!id) return NextResponse.json({ ok: false }, { status: 400 });
+  if (reset) { await resetVerify(id); return NextResponse.json({ ok: true }); }
   return NextResponse.json(await verifyRound(id));
 }
