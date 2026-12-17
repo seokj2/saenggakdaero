@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/isadmin';
 import { admin } from '@/lib/sbadmin';
-import { redoStep, resetVerify, verifyRound } from '@/lib/verify';
+import { redoStep, resetVerify, setPrompt, verifyRound } from '@/lib/verify';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -18,8 +18,9 @@ export async function GET() {
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ ok: false }, { status: 403 });
-  const { id, reset, env, redo } = (await req.json().catch(() => ({}))) as { id?: string; reset?: boolean; env?: 'chat' | 'code'; redo?: boolean };
+  const { id, reset, env, redo, prompt } = (await req.json().catch(() => ({}))) as { id?: string; reset?: boolean; env?: 'chat' | 'code'; redo?: boolean; prompt?: string };
   if (!id) return NextResponse.json({ ok: false }, { status: 400 });
+  if (typeof prompt === 'string' && prompt.trim().length > 50) { await setPrompt(id, prompt.slice(0, 40000)); return NextResponse.json({ ok: true }); }
   if (redo) { await redoStep(id); return NextResponse.json({ ok: true }); }
   if (reset) { await resetVerify(id, env === 'code' || env === 'chat' ? env : undefined); return NextResponse.json({ ok: true }); }
   return NextResponse.json(await verifyRound(id));

@@ -217,3 +217,15 @@ export async function redoStep(reelId: string) {
   if (v) { delete v.step; v.error = undefined; v.status = 'running'; }
   await sb.from('ig_reels').update({ result: r }).eq('reel_id', reelId);
 }
+
+/** 사람이 직접 고친 프롬프트로 바꿔 넣기 (진행 중 회차를 이 프롬프트로) */
+export async function setPrompt(reelId: string, prompt: string) {
+  const sb = admin()!;
+  const { data } = await sb.from('ig_reels').select('result').eq('reel_id', reelId).maybeSingle();
+  const r = { ...((data?.result as Record<string, unknown>) || {}) };
+  const v = (r.verify as Verify) || { rounds: [], status: 'running' };
+  v.step = { stage: 'talk', prompt, talk: [] };
+  v.status = 'running'; v.error = undefined;
+  r.verify = v;
+  await sb.from('ig_reels').update({ result: r }).eq('reel_id', reelId);
+}
