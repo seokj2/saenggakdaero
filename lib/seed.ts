@@ -59,7 +59,7 @@ export type Creator = { handle: string; name: string; skill: string; bio: string
 type SeedRecipe = {
   id: string; t: string; c: string; author: string; medias?: Media[]; p?: string; ai?: string[]; photo?: boolean;
   skills?: string[]; new?: number; prep?: Prep[]; fill?: Fill[]; base?: string; stitle?: string; fnote?: string;
-  steps?: Step[]; sopen?: number; sgpt?: number; p2?: string; in?: string;
+  steps?: Step[]; sopen?: number; sgpt?: number; p2?: string; in?: string; orig?: number;
 };
 
 export const SKILLS: Skill[] = seed.skills as unknown as Skill[];
@@ -77,7 +77,7 @@ export const OFFICIAL: Recipe[] = (seed.recipes as unknown as SeedRecipe[]).map(
   prompt: r.p || '',
   ai: r.ai && r.ai.length ? r.ai : ['gpt', 'claude'],
   needsPhoto: !!r.photo,
-  firstIsOriginal: false,
+  firstIsOriginal: !!r.orig,
   skills: r.skills || [],
   isNew: false,
   createdAt: 1765500000000 - i * 1000,
