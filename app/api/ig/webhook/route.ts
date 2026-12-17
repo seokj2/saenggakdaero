@@ -138,7 +138,12 @@ async function handle(m: Msg) {
     return;
   }
   if (!from || !msg) return;
-  const reel = msg.attachments?.find((a) => a.type === 'ig_reel' || a.type === 'reel');
+  // 릴스, 또는 공유된 게시글(사진·영상). 게시글은 형식이 확실치 않아 첫 시도 때 기록을 남김
+  const reel =
+    msg.attachments?.find((a) => a.type === 'ig_reel' || a.type === 'reel') ||
+    msg.attachments?.find((a) => ['share', 'ig_post', 'post', 'image', 'video'].includes(String(a.type)) && a.payload?.url);
+  if (msg.attachments?.length && !msg.attachments.some((a) => a.type === 'ig_reel' || a.type === 'reel'))
+    console.error('ig attachment', JSON.stringify(msg.attachments).slice(0, 500));
   if (!reel) {
     // 글만 보낸 경우: 사람이 대화 중이거나, 하루 안에 이미 안내했으면 조용히
     if (!msg.text) return;

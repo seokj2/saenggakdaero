@@ -71,7 +71,7 @@ const list = (c: Cand[]) =>
   c.map((r) => `- id=${r.id} | ${r.title} | 결과물: ${r.outcome || (r.prompt || '').replace(/\s+/g, ' ').slice(0, 160)}`).join('\n');
 
 // 1단계: ㄸㄲ 목록 없이 릴스만 봄 (목록에 끌려가지 않게)
-const SEE = (caption: string, withVideo: boolean) => `인스타 릴스 하나를 분석해.${withVideo ? ' 영상이 첨부돼 있어. 화면과 자막·음성을 보고 판단해.' : ''}
+const SEE = (caption: string, withVideo: boolean) => `인스타 릴스나 게시글 하나를 분석해.${withVideo ? ' 영상이나 사진이 첨부돼 있어. 화면과 자막·음성·글자를 보고 판단해.' : ''}
 - 캡션의 홍보 문구("댓글 남기면 DM", 해시태그, 계정 홍보)는 근거로 쓰지 마.
 - "skill_intro": Claude 스킬, Claude Code·Codex 같은 AI 에이전트용 스킬·플러그인·MCP·깃허브 도구를 소개하거나 추천하는 릴스면 true.
 - "skill_names": 릴스에 나온 스킬·도구·깃허브 저장소 이름을 화면·자막·음성·캡션에서 그대로 적어. 없으면 빈 배열.
@@ -179,7 +179,8 @@ export async function matchReel(caption: string, videoUrl?: string): Promise<Mat
         const buf = Buffer.from(await v.arrayBuffer());
         const mime = (v.headers.get('content-type') || 'video/mp4').split(';')[0];
         let part: unknown = null;
-        if (buf.length <= MAX_VIDEO) part = { inline_data: { mime_type: mime, data: buf.toString('base64') } };
+        if (mime.startsWith('image/') && buf.length <= MAX_VIDEO) part = { inline_data: { mime_type: mime, data: buf.toString('base64') } }; // 공유된 게시글 사진
+        else if (buf.length <= MAX_VIDEO) part = { inline_data: { mime_type: mime, data: buf.toString('base64') } };
         else if (buf.length <= MAX_UPLOAD) {
           const uri = await uploadVideo(buf, mime);
           if (uri) part = { file_data: { mime_type: mime, file_uri: uri } };
