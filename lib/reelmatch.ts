@@ -19,6 +19,32 @@ type Cand = { id: string; title: string; category: string; prompt: string; outco
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 const MAX_VIDEO = 18 * 1024 * 1024; // inline 한도 안쪽
+const MAX_UPLOAD = 150 * 1024 * 1024; // 이보다 크면 캡션만
+export let lastError = ''; // 마지막 분석 실패 이유 (로그용)
+const G = 'https://generativelanguage.googleapis.com';
+
+/** 큰 영상은 Gemini 파일 API로 올리고 처리 끝날 때까지 기다림 */
+async function uploadVideo(buf: Buffer, mime: string): Promise<string | null> {
+  const key = process.env.GEMINI_API_KEY!;
+  const start = await fetch(`${G}/upload/v1beta/files`, {
+    method: 'POST',
+    headers: { 'x-goog-api-key': key, 'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start', 'X-Goog-Upload-Header-Content-Length': String(buf.length), 'X-Goog-Upload-Header-Content-Type': mime, 'content-type': 'application/json' },
+    body: JSON.stringify({ file: { display_name: 'reel' } }),
+  });
+  const url = start.headers.get('x-goog-upload-url');
+  if (!url) { lastError = 'upload start ' + start.status; return null; }
+  const up = await fetch(url, { method: 'POST', headers: { 'X-Goog-Upload-Command': 'upload, finalize', 'X-Goog-Upload-Offset': '0', 'content-length': String(buf.length) }, body: new Uint8Array(buf) });
+  const f = (await up.json().catch(() => null))?.file as { name?: string; uri?: string; state?: string } | undefined;
+  if (!f?.name || !f.uri) { lastError = 'upload ' + up.status; return null; }
+  for (let i = 0; i < 30 && f.state !== 'ACTIVE'; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const g = await fetch(`${G}/v1beta/${f.name}`, { headers: { 'x-goog-api-key': key } }).then((r) => r.json()).catch(() => null);
+    f.state = g?.state;
+    if (f.state === 'FAILED') break;
+  }
+  if (f.state !== 'ACTIVE') { lastError = 'file ' + f.state; return null; }
+  return f.uri;
+}
 
 export function admin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -63,13 +89,18 @@ JSON 하나만 답해: {"ai": AI 결과물이나 AI 도구를 다루는 릴스�
 
 async function gemini(parts: unknown[]): Promise<Omit<Match, 'via'> | null> {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return null;
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }),
-  });
-  if (!r.ok) return null;
+  if (!key) { lastError = 'no key'; return null; }
+  let r: Response | null = null;
+  for (let i = 0; i < 2; i++) {
+    r = await fetch(`${G}/v1beta/models/${MODEL}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }),
+    });
+    if (r.ok || (r.status !== 429 && r.status < 500)) break;
+    await new Promise((x) => setTimeout(x, 3000));
+  }
+  if (!r?.ok) { lastError = `gemini ${r?.status} ${(await r?.text().catch(() => ''))?.slice(0, 200)}`; return null; }
   const j = await r.json();
   const text: string = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '';
   try {
@@ -95,23 +126,32 @@ export async function matchReel(caption: string, videoUrl?: string): Promise<Mat
   const clean = (m: Omit<Match, 'via'> | null, via: Match['via']): Match | null =>
     m ? { ...m, id: m.id && ids.has(m.id) ? m.id : null, via, title: c.find((x) => x.id === m.id)?.title } : null;
 
+  lastError = '';
   if (videoUrl && /^https:\/\//.test(videoUrl)) {
     try {
       const v = await fetch(videoUrl);
       const len = Number(v.headers.get('content-length') || 0);
-      if (v.ok && (!len || len <= MAX_VIDEO)) {
+      if (!v.ok) lastError = 'video ' + v.status;
+      else if (len > MAX_UPLOAD) lastError = 'video too big ' + len;
+      else {
         const buf = Buffer.from(await v.arrayBuffer());
-        if (buf.length <= MAX_VIDEO) {
-          const mime = (v.headers.get('content-type') || 'video/mp4').split(';')[0];
-          const m = clean(await gemini([{ inline_data: { mime_type: mime, data: buf.toString('base64') } }, { text: ASK(c, caption, true) }]), 'video');
+        const mime = (v.headers.get('content-type') || 'video/mp4').split(';')[0];
+        let part: unknown = null;
+        if (buf.length <= MAX_VIDEO) part = { inline_data: { mime_type: mime, data: buf.toString('base64') } };
+        else if (buf.length <= MAX_UPLOAD) {
+          const uri = await uploadVideo(buf, mime);
+          if (uri) part = { file_data: { mime_type: mime, file_uri: uri } };
+        }
+        if (part) {
+          const m = clean(await gemini([part, { text: ASK(c, caption, true) }]), 'video');
           if (m) return m;
         }
       }
-    } catch {
-      /* 영상 못 받으면 캡션으로 */
+    } catch (e) {
+      lastError = 'video fetch ' + String(e).slice(0, 100);
     }
   }
-  if (caption.trim().length < 10) return null;
+  if (caption.trim().length < 10) { lastError ||= 'no caption'; return null; }
   return clean(await gemini([{ text: ASK(c, caption, false) }]), 'caption');
 }
 

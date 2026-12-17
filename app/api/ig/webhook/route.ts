@@ -2,13 +2,13 @@
 // 필요한 환경변수: IG_VERIFY_TOKEN, IG_APP_SECRET, IG_ACCESS_TOKEN, GEMINI_API_KEY, SUPABASE_SERVICE_ROLE_KEY
 import { createHmac, timingSafeEqual } from 'crypto';
 import { after, NextResponse } from 'next/server';
-import { admin, candidates, matchReel, replyCard, replyText, type Match } from '@/lib/reelmatch';
+import { admin, candidates, lastError, matchReel, replyCard, replyText, type Match } from '@/lib/reelmatch';
 import { SITE } from '@/lib/site';
 import { getRecipe } from '@/lib/db';
 import { fillMissing } from '@/lib/outcomes';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const PER_USER_DAY = 5;
 // 운영자·테스트 계정은 하루 한도 없음 (인스타 사용자 ID, 쉼표로 구분)
@@ -189,7 +189,7 @@ async function handle(m: Msg) {
   const card = replyCard(result, img);
   let err = card ? await send(from, card, me) : 'no card';
   if (err) err = (card ? 'card: ' + err + ' / ' : '') + ((await send(from, replyText(result), me)) || 'text ok');
-  if (sb) await sb.from('ig_dm_log').insert({ sender: from, reel_id: reelId || null, analyzed: fresh && !!result, matched: result?.id ?? null, send_error: err });
+  if (sb) await sb.from('ig_dm_log').insert({ sender: from, reel_id: reelId || null, analyzed: fresh && !!result, matched: result?.id ?? null, send_error: err || (result ? null : 'analyze: ' + lastError) });
 }
 
 export async function POST(req: Request) {
