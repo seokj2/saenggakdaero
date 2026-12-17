@@ -1,0 +1,24 @@
+// 관리자: 릴스별 따라 하기 프롬프트 자동 검증
+import { NextResponse } from 'next/server';
+import { isAdmin } from '@/lib/isadmin';
+import { admin } from '@/lib/sbadmin';
+import { verifyRound } from '@/lib/verify';
+
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
+
+export async function GET() {
+  if (!(await isAdmin())) return NextResponse.json({ ok: false }, { status: 403 });
+  const { data } = await admin()!.from('ig_reels').select('reel_id, result, created_at').order('created_at', { ascending: false }).limit(60);
+  const [{ data: logs }] = await Promise.all([admin()!.from('ig_dm_log').select('reel_id').not('reel_id', 'is', null)]);
+  const sent = new Map<string, number>();
+  for (const l of logs || []) sent.set(l.reel_id as string, (sent.get(l.reel_id as string) || 0) + 1);
+  return NextResponse.json({ ok: true, rows: (data || []).map((r) => ({ id: r.reel_id, at: r.created_at, sent: sent.get(r.reel_id) || 0, summary: (r.result as { summary?: string })?.summary || '', deep: (r.result as { deep?: unknown })?.deep || null, verify: (r.result as { verify?: unknown })?.verify || null })) });
+}
+
+export async function POST(req: Request) {
+  if (!(await isAdmin())) return NextResponse.json({ ok: false }, { status: 403 });
+  const { id } = (await req.json().catch(() => ({}))) as { id?: string };
+  if (!id) return NextResponse.json({ ok: false }, { status: 400 });
+  return NextResponse.json(await verifyRound(id));
+}

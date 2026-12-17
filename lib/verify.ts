@@ -1,0 +1,129 @@
+// 릴스 → 따라 하기 프롬프트 자동 제작·검증 (Claude API)
+import { claude } from './claude';
+import { admin } from './sbadmin';
+
+type Deep = Record<string, unknown>;
+export type Round = { n: number; prompt: string; talk: { who: 'ai' | 'user'; text: string }[]; score: number; problems: string[]; good: string[]; at: string };
+export type Verify = { rounds: Round[]; best?: number; status: 'running' | 'done' | 'failed'; error?: string };
+
+const PASS = 85;
+const MAX_ROUNDS = 4;
+
+const parse = (t: string) => {
+  const s = t.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  try { return JSON.parse(s.slice(a, b + 1)) as Record<string, unknown>; } catch { return null; }
+};
+
+const RULES = `딸깍은 인스타 릴스에서 본 AI 활용법을 일반인이 바로 따라 하게 해주는 서비스야.
+목표: 사용자가 claude.ai 채팅창에 이 프롬프트 하나만 붙여넣으면, Claude가 옆에서 같이 하면서 릴스에 나온 걸 끝까지 해내게 만드는 것.
+사용자 환경 가정: Claude 무료 플랜. 웹 검색과 파일 첨부는 됨. Claude가 브라우저를 직접 누르거나 사용자 컴퓨터를 조작하는 건 안 됨. 사용자는 AI 초보, 개발 지식 없음.
+프롬프트가 지켜야 할 것:
+- 맨 앞에 이 대화의 목표를 한 문장으로.
+- Claude가 직접 만들 수 있는 것(글, 코드, 설정 파일, 프롬프트, 표)은 사용자에게 시키지 말고 Claude가 바로 만들게.
+- 사람이 해야 하는 단계(가입, 로그인, 결제, 키 발급, 앱 설치, 버튼 누르기)는 한 번에 한 단계씩, 어디서 무엇을 누르는지 구체적으로 안내하고 "다 했어요"를 기다리게.
+- 사용자에게 물어볼 정보가 있으면 처음에 한 번에 묻게 (최대 3개). 없으면 묻지 말고 바로 시작.
+- 유료인 단계는 시작 전에 미리 알리고, 무료로 대신할 방법이 있으면 같이 제시하게.
+- 릴스가 과장했거나 빠뜨린 부분은 해당 단계에서 솔직히 짚게.
+- 릴스 화면에 나온 프롬프트·명령어 원문이 있으면 그대로 활용.
+- 모르는 버튼 이름·메뉴 위치를 지어내지 말고, 확실하지 않으면 웹 검색으로 확인하게.
+- 답은 한국어 존댓말, 짧고 쉽게.`;
+
+const WRITE = (deep: Deep, prev?: Round) => `${RULES}
+
+릴스 분석(JSON):
+${JSON.stringify(deep, null, 1).slice(0, 12000)}
+${prev ? `
+이전 프롬프트:
+<prompt>
+${prev.prompt}
+</prompt>
+이전 프롬프트로 실제 돌려본 결과 받은 지적 (점수 ${prev.score}/100):
+${prev.problems.map((p) => '- ' + p).join('\n')}
+지적을 모두 고친 새 프롬프트를 써. 잘된 점은 유지해:
+${prev.good.map((p) => '- ' + p).join('\n')}` : `
+이 릴스를 따라 하게 만드는 프롬프트를 써.`}
+
+JSON으로만 답해: {"prompt": "사용자가 붙여넣을 프롬프트 전문"}`;
+
+const USER_SIM = (deep: Deep, talk: Round['talk']) => `너는 인스타에서 이 릴스를 보고 따라 해보려는 AI 초보 한국인 사용자야. 릴스 내용: ${String(deep.goal || '')} / ${String(deep.result || '')}
+지금까지 대화:
+${talk.map((t) => (t.who === 'ai' ? 'Claude: ' : '나: ') + t.text).join('\n\n').slice(-6000)}
+
+Claude의 마지막 말에 사용자로서 짧게 답해. 정보를 물으면 그럴듯하게 답하고, 사람이 할 단계를 시키면 "다 했어요" 하고 그 화면에서 본 걸 한 줄로 말해. 막히면 막혔다고 말해. 답만 써.`;
+
+const JUDGE = (deep: Deep, prompt: string, talk: Round['talk']) => `${RULES}
+
+릴스 분석(JSON):
+${JSON.stringify(deep, null, 1).slice(0, 8000)}
+
+평가할 프롬프트:
+<prompt>
+${prompt}
+</prompt>
+
+이 프롬프트를 claude.ai에 붙여넣고 초보 사용자가 따라 한 대화:
+${talk.map((t) => (t.who === 'ai' ? '[Claude]\n' : '[사용자]\n') + t.text).join('\n\n').slice(0, 20000)}
+
+엄격하게 평가해. 기준: 이 대화대로 가면 사용자가 릴스의 결과에 실제로 도달하는가, 사실(도구·메뉴·가격)이 맞는가, 초보가 막힐 곳이 없는가, 사람이 할 일이 분명한가, 과장·빠진 부분을 짚었는가, 군더더기가 없는가.
+JSON으로만 답해: {"score": 0~100, "problems": ["고쳐야 할 점, 구체적으로"], "good": ["유지할 점"]}`;
+
+/** 한 바퀴: 프롬프트 작성(또는 수정) → 대화 3턴 시뮬레이션 → 평가 */
+export async function verifyRound(reelId: string) {
+  const sb = admin()!;
+  const { data } = await sb.from('ig_reels').select('result').eq('reel_id', reelId).maybeSingle();
+  const result = (data?.result || {}) as Record<string, unknown>;
+  const deep = result.deep as Deep | undefined;
+  if (!deep) return { ok: false, error: '자세한 분석 없음' };
+  const v: Verify = (result.verify as Verify) || { rounds: [], status: 'running' };
+  const save = async () => { await sb.from('ig_reels').update({ result: { ...result, verify: v } }).eq('reel_id', reelId); };
+  const prev = v.rounds.length ? v.rounds.reduce((a, b) => (b.score >= a.score ? b : a)) : undefined;
+  if (prev && (prev.score >= PASS || v.rounds.length >= MAX_ROUNDS)) { v.status = 'done'; await save(); return { ok: true, done: true, verify: v }; }
+
+  const w = await claude(WRITE(deep, prev), { max: 8000 });
+  const prompt = w.ok ? String(parse(w.text)?.prompt || '') : '';
+  if (!prompt) { v.status = 'failed'; v.error = w.ok ? 'prompt parse' : w.error; await save(); return { ok: false, error: v.error }; }
+
+  const talk: Round['talk'] = [];
+  const history: { role: 'user' | 'assistant'; content: string }[] = [{ role: 'user', content: prompt }];
+  for (let t = 0; t < 3; t++) {
+    const a = await claudeChat(history);
+    if (!a) break;
+    talk.push({ who: 'ai', text: a });
+    history.push({ role: 'assistant', content: a });
+    if (t === 2) break;
+    const u = await claude(USER_SIM(deep, talk), { model: 'claude-sonnet-5-5', max: 600 });
+    if (!u.ok || !u.text.trim()) break;
+    talk.push({ who: 'user', text: u.text.trim() });
+    history.push({ role: 'user', content: u.text.trim() });
+  }
+
+  const j = await claude(JUDGE(deep, prompt, talk), { max: 4000 });
+  const g = j.ok ? parse(j.text) : null;
+  const round: Round = {
+    n: v.rounds.length + 1, prompt, talk,
+    score: Math.max(0, Math.min(100, Number(g?.score) || 0)),
+    problems: (Array.isArray(g?.problems) ? g!.problems : []).map(String).slice(0, 10),
+    good: (Array.isArray(g?.good) ? g!.good : []).map(String).slice(0, 6),
+    at: new Date().toISOString(),
+  };
+  v.rounds.push(round);
+  v.best = v.rounds.reduce((a, b) => (b.score >= v.rounds[a].score ? b.n - 1 : a), 0);
+  v.status = round.score >= PASS || v.rounds.length >= MAX_ROUNDS ? 'done' : 'running';
+  await save();
+  return { ok: true, done: v.status === 'done', verify: v };
+}
+
+/** claude.ai 채팅처럼 여러 턴 대화 */
+async function claudeChat(messages: { role: 'user' | 'assistant'; content: string }[]) {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return null;
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 3000, messages }),
+    cache: 'no-store',
+  });
+  const j = (await r.json().catch(() => null)) as { content?: { type: string; text?: string }[] } | null;
+  return r.ok ? (j?.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('') : null;
+}
