@@ -49,6 +49,8 @@ export type Skill = {
   sk: [string, string][];
   cat: string;
   kw: string;
+  /** 결과물 종류: 화면 이미지 영상 글 대화 자동화 */
+  out?: string;
 };
 
 export type Tool = { id: string; n: string; j: string; w: string; pay: string; s: string; first: string };

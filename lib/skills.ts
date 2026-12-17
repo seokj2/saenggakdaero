@@ -39,7 +39,7 @@ export const allSkills = cache(async (): Promise<Skill[]> => {
   const hidden = new Set(db.filter((d) => d.status === 'rejected').map((d) => d.r.toLowerCase()));
   const base = SKILLS.filter((s) => !hidden.has(s.r.toLowerCase())).map((s) => {
     const d = byRepo.get(s.r.toLowerCase());
-    return d && d.status === 'live' ? { ...s, ...strip(d), id: s.id } : s;
+    return d && d.status === 'live' ? { ...s, ...strip(d), id: s.id, out: strip(d).out || s.out } : s;
   });
   const known = new Set(SKILLS.map((s) => s.r.toLowerCase()));
   const extra = db.filter((d) => d.status === 'live' && !known.has(d.r.toLowerCase())).map(strip);
@@ -48,5 +48,6 @@ export const allSkills = cache(async (): Promise<Skill[]> => {
 
 function strip(d: SkillRow): Skill {
   const { status, source, checks, created_at, ...s } = d; // eslint-disable-line @typescript-eslint/no-unused-vars
-  return s;
+  const out = typeof checks?.out === 'string' ? checks.out : undefined;
+  return out ? { ...s, out } : s;
 }
