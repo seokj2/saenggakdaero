@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useMe } from '@/lib/useMe';
 import AdminSkills from '@/components/AdminSkills';
+import AdminVerify from '@/components/AdminVerify';
 
 type Row = { id: number; at: string; who: string; kind: 'reel' | 'text' | 'hint' | 'human'; result: string; summary: string; reason: string; err: string };
 
@@ -16,7 +17,7 @@ export default function Page() {
 function Admin() {
   const me = useMe();
   const sp = useSearchParams();
-  const [tab, setTab] = useState<'dm' | 'skill'>(sp.get('tab') === 'skill' ? 'skill' : 'dm');
+  const [tab, setTab] = useState<'dm' | 'skill' | 'verify'>((['skill', 'verify'].includes(sp.get('tab') || '') ? sp.get('tab') : 'dm') as 'dm' | 'skill' | 'verify');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [all, setAll] = useState(false);
   const load = () => {
@@ -32,9 +33,10 @@ function Admin() {
     <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)', maxWidth: 820 }}><div className="col">
       <div className="admtabs" role="tablist">
         <button role="tab" aria-selected={tab === 'dm'} onClick={() => setTab('dm')}>인스타 DM</button>
+        <button role="tab" aria-selected={tab === 'verify'} onClick={() => setTab('verify')}>릴스 검증</button>
         <button role="tab" aria-selected={tab === 'skill'} onClick={() => setTab('skill')}>스킬</button>
       </div>
-      {tab === 'skill' ? (
+      {tab === 'verify' ? <AdminVerify /> : tab === 'skill' ? (
         <section className="mod"><div className="b"><AdminSkills focus={sp.get('r') || undefined} /></div></section>
       ) : (
       <section className="mod">
