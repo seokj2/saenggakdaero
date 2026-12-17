@@ -112,12 +112,12 @@ ${list(c)}
 
 JSON 하나만: {"id": "고른 id 또는 null", "confidence": 0~1, "reason": "이유 한 줄", "hook": "고른 게 있으면 그 ㄸㄲ으로 뭘 만들 수 있는지 25자 안쪽 한 문장 (예: \\"내 사진으로 이런 3D 콩트 영상 만들기\\"), 없으면 빈 문자열"}`;
 
-async function gemini(parts: unknown[]): Promise<Record<string, unknown> | null> {
+async function gemini(parts: unknown[], model = MODEL): Promise<Record<string, unknown> | null> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) { lastError = 'no key'; return null; }
   let r: Response | null = null;
   for (let i = 0; i < 2; i++) {
-    r = await fetch(`${G}/v1beta/models/${MODEL}:generateContent`, {
+    r = await fetch(`${G}/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }),
@@ -170,30 +170,10 @@ export async function matchReel(caption: string, videoUrl?: string): Promise<Mat
   };
 
   lastError = '';
-  if (videoUrl && /^https:\/\//.test(videoUrl)) {
-    try {
-      const v = await fetch(videoUrl);
-      const len = Number(v.headers.get('content-length') || 0);
-      if (!v.ok) lastError = 'video ' + v.status;
-      else if (len > MAX_UPLOAD) lastError = 'video too big ' + len;
-      else {
-        const buf = Buffer.from(await v.arrayBuffer());
-        const mime = (v.headers.get('content-type') || 'video/mp4').split(';')[0];
-        let part: unknown = null;
-        if (mime.startsWith('image/') && buf.length <= MAX_VIDEO) part = { inline_data: { mime_type: mime, data: buf.toString('base64') } }; // 공유된 게시글 사진
-        else if (buf.length <= MAX_VIDEO) part = { inline_data: { mime_type: mime, data: buf.toString('base64') } };
-        else if (buf.length <= MAX_UPLOAD) {
-          const uri = await uploadVideo(buf, mime);
-          if (uri) part = { file_data: { mime_type: mime, file_uri: uri } };
-        }
-        if (part) {
-          const m = await decide(await gemini([part, { text: SEE(caption, true) }]), 'video');
-          if (m) return m;
-        }
-      }
-    } catch (e) {
-      lastError = 'video fetch ' + String(e).slice(0, 100);
-    }
+  const part = await videoPart(videoUrl);
+  if (part) {
+    const m = await decide(await gemini([part, { text: SEE(caption, true) }]), 'video');
+    if (m) return m;
   }
   if (caption.trim().length < 10) { lastError ||= 'no caption'; return null; }
   return decide(await gemini([{ text: SEE(caption, false) }]), 'caption');
@@ -264,4 +244,55 @@ export function replyCard(m: Match | null, img?: string): object | null {
       },
     },
   };
+}
+
+/** 릴스 영상·사진을 Gemini에 넣을 형태로 (작으면 그대로, 크면 파일 API) */
+async function videoPart(url?: string): Promise<unknown | null> {
+  if (!url || !/^https:\/\//.test(url)) return null;
+  try {
+    const v = await fetch(url);
+    const len = Number(v.headers.get('content-length') || 0);
+    if (!v.ok) { lastError = 'video ' + v.status; return null; }
+    if (len > MAX_UPLOAD) { lastError = 'video too big ' + len; return null; }
+    const buf = Buffer.from(await v.arrayBuffer());
+    const mime = (v.headers.get('content-type') || 'video/mp4').split(';')[0];
+    if (buf.length <= MAX_VIDEO) return { inline_data: { mime_type: mime, data: buf.toString('base64') } };
+    if (buf.length <= MAX_UPLOAD) {
+      const uri = await uploadVideo(buf, mime);
+      if (uri) return { file_data: { mime_type: mime, file_uri: uri } };
+    }
+  } catch (e) {
+    lastError = 'video fetch ' + String(e).slice(0, 100);
+  }
+  return null;
+}
+
+const DEEP = (caption: string) => `이 인스타 릴스를 "보고 똑같이 따라 하고 싶은 사람"을 위해 아주 자세히 정리해. 화면 글자, 자막, 음성, 화면에 보이는 앱·사이트·버튼 이름을 빠짐없이 봐. 영상에 없는 걸 지어내지 마. 모르면 "모름".
+캡션: ${caption.slice(0, 1500) || '(없음)'}
+
+JSON으로만 답해. 모든 문장 값은 한국어로.
+{"kind": "결과물(AI로 만든 이미지·영상·글 등을 보여줌) 또는 방법(무언가 하는 법을 설명)",
+ "goal": "보는 사람이 이걸로 얻고 싶은 것 한 문장",
+ "result": "최종 결과물이 어떻게 생겼는지 구체적으로 (스타일, 구도, 색감, 길이, 비율 등)",
+ "narration": "자막·음성 내용을 시간 순서대로 빠짐없이",
+ "steps": [{"do": "할 일", "tool": "쓰는 도구", "detail": "버튼 이름·설정값·입력한 글 등 화면에 보인 그대로"}],
+ "tools": [{"name": "도구 이름", "why": "어디에 쓰는지", "paid": "무료|유료|일부 유료|모름", "account": "가입·로그인 필요 여부"}],
+ "prompts_shown": ["화면에 보인 프롬프트·명령어를 글자 그대로"],
+ "claims": ["릴스가 약속하는 것 (예: 클릭 한 번이면 된다)"],
+ "gaps": ["영상에는 안 나오지만 실제로 하려면 필요한 것"],
+ "creator": "만든 사람 계정 (보이면)"}`;
+
+const DEEP_MODELS = [process.env.GEMINI_DEEP_MODEL, 'gemini-3.1-pro', 'gemini-3-pro', MODEL].filter(Boolean) as string[];
+
+/** 검증용 자세한 분석. 영상 주소는 금방 만료되니 받자마자 돌림 */
+export async function deepReel(caption: string, videoUrl?: string): Promise<Record<string, unknown> | null> {
+  lastError = '';
+  const part = await videoPart(videoUrl);
+  const parts = part ? [part, { text: DEEP(caption) }] : [{ text: DEEP(caption) }];
+  for (const m of DEEP_MODELS) {
+    const r = await gemini(parts, m);
+    if (r) return { ...r, model: m, via: part ? 'video' : 'caption', at: new Date().toISOString() };
+    if (!/gemini (400|404)/.test(lastError)) break;
+  }
+  return null;
 }

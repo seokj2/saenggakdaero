@@ -2,7 +2,7 @@
 // 필요한 환경변수: IG_VERIFY_TOKEN, IG_APP_SECRET, IG_ACCESS_TOKEN, GEMINI_API_KEY, SUPABASE_SERVICE_ROLE_KEY
 import { createHmac, timingSafeEqual } from 'crypto';
 import { after, NextResponse } from 'next/server';
-import { admin, candidates, lastError, matchReel, replyCard, replyText, type Match } from '@/lib/reelmatch';
+import { admin, candidates, deepReel, lastError, matchReel, replyCard, replyText, type Match } from '@/lib/reelmatch';
 import { SITE } from '@/lib/site';
 import { getRecipe } from '@/lib/db';
 import { fillMissing } from '@/lib/outcomes';
@@ -195,6 +195,15 @@ async function handle(m: Msg) {
   const card = replyCard(result, img);
   let err = card ? await send(from, card, me) : 'no card';
   if (err) err = (card ? 'card: ' + err + ' / ' : '') + ((await send(from, replyText(result), me)) || 'text ok');
+  // 검증용 자세한 분석 (영상 주소가 만료되기 전에)
+  if (sb && reelId && result && !(result as Match & { deep?: unknown }).deep) {
+    const url = reel.payload?.url;
+    after(async () => {
+      const deep = await deepReel(caption, url);
+      if (deep) await sb.from('ig_reels').update({ result: { ...result, deep } }).eq('reel_id', reelId);
+      else console.error('ig deep failed', reelId, lastError);
+    });
+  }
   if (sb) await sb.from('ig_dm_log').insert({ sender: from, reel_id: reelId || null, analyzed: fresh && !!result, matched: result?.id ?? null, send_error: [result ? '' : 'analyze: ' + (lastError || '?'), err].filter(Boolean).join(' / ') || null });
 }
 
