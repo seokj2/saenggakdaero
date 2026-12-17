@@ -282,7 +282,7 @@ JSON으로만 답해. 모든 문장 값은 한국어로.
  "gaps": ["영상에는 안 나오지만 실제로 하려면 필요한 것"],
  "creator": "만든 사람 계정 (보이면)"}`;
 
-const DEEP_MODELS = [process.env.GEMINI_DEEP_MODEL, 'gemini-3.1-pro', 'gemini-3-pro', MODEL].filter(Boolean) as string[];
+const DEEP_MODELS = [process.env.GEMINI_DEEP_MODEL, 'gemini-3.1-pro', MODEL].filter(Boolean) as string[];
 
 /** 검증용 자세한 분석. 영상 주소는 금방 만료되니 받자마자 돌림 */
 export async function deepReel(caption: string, videoUrl?: string): Promise<Record<string, unknown> | null> {
@@ -292,7 +292,7 @@ export async function deepReel(caption: string, videoUrl?: string): Promise<Reco
   for (const m of DEEP_MODELS) {
     const r = await gemini(parts, m);
     if (r) return { ...r, model: m, via: part ? 'video' : 'caption', at: new Date().toISOString() };
-    if (!/gemini (400|404)/.test(lastError)) break;
+    if (!/gemini (400|404|429)/.test(lastError)) break;
   }
   return null;
 }
