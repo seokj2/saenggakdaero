@@ -122,11 +122,12 @@ export type Given = { name: string; meta?: Repo; paths?: string[] };
 export async function collectRepos(list: Given[], force = true) {
   const sb = admin();
   if (!sb) return { error: 'no db' };
-  const seed = new Set(SKILLS.map((s) => s.r.toLowerCase()));
+  const { data: have } = await sb.from('skills_extra').select('r');
+  const seed = new Set([...SKILLS.map((s) => s.r.toLowerCase()), ...((have || []) as { r: string }[]).map((x) => x.r.toLowerCase())]);
   const done: { r: string; status: string }[] = [];
   const left: string[] = [];
   for (const g of list) {
-    if (seed.has(g.name.toLowerCase())) { done.push({ r: g.name, status: 'seed' }); continue; }
+    if (seed.has(g.name.toLowerCase())) { done.push({ r: g.name, status: 'have' }); continue; }
     let meta = g.meta;
     if (!meta) {
       const r = await fetch(`${GH}/repos/${g.name}`, { headers: gh(), cache: 'no-store' });

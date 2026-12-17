@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { PICKS } from '@/lib/picks';
 import { SKILL_CATS } from '@/lib/seed';
 
 type Row = {
@@ -93,12 +94,35 @@ export default function AdminSkills({ focus }: { focus?: string }) {
     setRun(j?.ok ? `새 저장소 ${j.found}개 중 ${j.done?.length || 0}개 처리` : '수집 실패');
     load();
   };
+  const picks = async () => {
+    const have = new Set((rows || []).map((r) => r.r.toLowerCase()));
+    const todo = PICKS.filter((n) => !have.has(n.toLowerCase()));
+    let n = 0;
+    for (let i = 0; i < todo.length; i += 4) {
+      setRun(`추천 스킬 등록 중 ${n}/${todo.length}`);
+      const batch = [];
+      for (const name of todo.slice(i, i + 4)) {
+        // 깃허브 정보는 이 기기에서 먼저 받아서 서버 한도를 아낌
+        const m = await fetch('https://api.github.com/repos/' + name).catch(() => null);
+        if (!m?.ok) { batch.push({ name }); continue; }
+        const meta = await m.json();
+        const t = await fetch(`https://api.github.com/repos/${meta.full_name}/git/trees/${meta.default_branch}?recursive=1`).catch(() => null);
+        const paths = t?.ok ? ((await t.json()).tree || []).filter((x: { type: string }) => x.type === 'blob').map((x: { path: string }) => x.path) : undefined;
+        batch.push({ name: meta.full_name, meta, paths });
+      }
+      const j = await fetch('/api/admin/skills/collect', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ repos: batch }) }).then((r) => r.json()).catch(() => null);
+      n += (j?.done || []).length;
+      if (j?.left?.length) { setRun(`깃허브 한도에 걸림. ${todo.length - n}개 남음, 1시간 뒤 다시`); load(); return; }
+    }
+    setRun(todo.length ? `추천 스킬 ${n}개 처리` : '추천 스킬 모두 등록됨');
+    load();
+  };
   const pending = (rows || []).filter((r) => r.status === 'pending');
   const auto = (rows || []).filter((r) => r.status === 'live' && r.source === 'github');
   const edited = (rows || []).filter((r) => r.status === 'live' && r.source !== 'github');
   return (
     <>
-      <div className="skbar"><button onClick={collect} disabled={run === '수집 중'}>지금 수집</button>{run && <span className="sub">{run}</span>}</div>
+      <div className="skbar"><button onClick={collect} disabled={!!run && run.endsWith('중')}>지금 수집</button><button onClick={picks} disabled={!rows || (!!run && run.includes('중 '))}>추천 스킬 등록</button>{run && <span className="sub">{run}</span>}</div>
       {one && <><h3 className="skt">고치는 중</h3><ul className="sklist2"><Card key={one.r} row={one} reload={() => { setOne(null); load(); }} open /></ul></>}
       {rows === null ? <p className="empty">불러오는 중</p> : (
         <>

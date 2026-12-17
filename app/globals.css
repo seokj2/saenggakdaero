@@ -752,7 +752,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .admtabs{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--bd)}
 .admtabs button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 14px;font-size:15px;color:var(--mute);cursor:pointer}
 .admtabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:800}
-.skbar{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.skbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px}
 .skt{font-size:14px;margin:18px 0 6px}
 .sklist2{list-style:none;margin:0;padding:0}
 .sklist2>li{padding:14px 0;border-bottom:1px solid var(--bd)}
