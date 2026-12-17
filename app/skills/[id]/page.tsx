@@ -4,13 +4,14 @@ import Thumb from '@/components/Thumb';
 import Copy from '@/components/Copy';
 import TrySkill from '@/components/TrySkill';
 import { allRecipes, counts, profileNames, starData } from '@/lib/db';
-import { SKILLS, fmtStars, installCmd } from '@/lib/seed';
+import { fmtStars, installCmd } from '@/lib/seed';
+import { allSkills } from '@/lib/skills';
 
 export const dynamic = 'force-dynamic';
 
 export default async function SkillPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const r = SKILLS.find((s) => s.id === id);
+  const r = (await allSkills()).find((s) => s.id === id);
   if (!r) notFound();
   const [list, sd, c] = await Promise.all([allRecipes(), starData(), counts()]);
   const intros = list.filter((x) => x.skills.includes(r.id))
@@ -26,7 +27,7 @@ export default async function SkillPage({ params }: { params: Promise<{ id: stri
         {r.use && <div className="uses" style={{ marginTop: 12 }}>{r.use.map((u) => <span key={u}>{u}</span>)}</div>}
 
         <h3>설치 없이 바로 써보기</h3>
-        <TrySkill id={r.id} initial={r.use?.[0] || ''} />
+        <TrySkill r={r} initial={r.use?.[0] || ''} />
 
         <h3>이 스킬 소개·ㄸㄲ</h3>
         {intros.length ? <div className="thumbs">{intros.map((x) => <Thumb key={x.id} x={x} by={names[x.author]} />)}</div>

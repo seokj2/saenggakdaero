@@ -1,10 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { SKILLS, SKILL_CATS, fmtStars } from '@/lib/seed';
+import { SKILLS as SEED, SKILL_CATS, fmtStars, type Skill } from '@/lib/seed';
 
-export default function Rank({ stars, growth, updated, full }: {
-  stars: Record<string, number>; growth: Record<string, number>; updated: string | null; full?: boolean;
+export default function Rank({ skills: SKILLS = SEED, stars, growth, updated, full }: {
+  skills?: Skill[]; stars: Record<string, number>; growth: Record<string, number>; updated: string | null; full?: boolean;
 }) {
   const [tab, setTab] = useState<'st' | 'h'>('st');
   const [cat, setCat] = useState('전체');

@@ -2,17 +2,17 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
-import { CATS, SKILLS, findSkills, type Recipe } from '@/lib/seed';
+import { CATS, SKILLS as SEED_SKILLS, findSkills, type Recipe, type Skill } from '@/lib/seed';
 import Thumb from './Thumb';
 import Shorts, { vidOf } from './Shorts';
 import { Avatar } from './Avatar';
 
-export default function Feed({ list, names }: { list: Recipe[]; names: Record<string, string> }) {
+export default function Feed({ list, names, skills: SKILLS = SEED_SKILLS }: { list: Recipe[]; names: Record<string, string>; skills?: Skill[] }) {
   const [cat, setCat] = useState('전체');
   const q = (useSearchParams().get('q') || '').trim().toLowerCase();
   const shown = list.filter((x) => (cat === '전체' || x.category === cat) &&
     (!q || (x.title + x.category + x.prompt + (names[x.author] || '')).toLowerCase().includes(q)));
-  const skills = q ? [...new Map([...SKILLS.filter((k) => (k.ko + ' ' + k.r).toLowerCase().includes(q)), ...findSkills(q, {})].map((k) => [k.id, k])).values()].slice(0, 4) : [];
+  const skills = q ? [...new Map([...SKILLS.filter((k) => (k.ko + ' ' + k.r).toLowerCase().includes(q)), ...findSkills(q, {}, SKILLS)].map((k) => [k.id, k])).values()].slice(0, 4) : [];
   const vids = shown.filter((x) => vidOf(x));
   const [open, setOpen] = useState<number | null>(null);
   const close = useCallback(() => setOpen(null), []);

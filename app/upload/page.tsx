@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { browserClient } from '@/lib/supabase';
-import { AI_NAMES, DEFAULT_TRY, SKILLS, tryPrompt } from '@/lib/seed';
+import { AI_NAMES, DEFAULT_TRY, SKILLS as SEED_SKILLS, tryPrompt, type Skill } from '@/lib/seed';
 import { useMe } from '@/lib/useMe';
 import { MEDIA_OK, uploadFile } from '@/components/RecipeParts';
 
@@ -24,6 +24,8 @@ function Upload() {
   const [skill, setSkill] = useState(preSkill);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [SKILLS, setSkills] = useState<Skill[]>(SEED_SKILLS);
+  useEffect(() => { fetch('/api/skills').then((r) => r.json()).then((j) => j.list?.length && setSkills(j.list)).catch(() => {}); }, []);
 
   useEffect(() => { if (me === null) router.replace('/login?next=' + encodeURIComponent('/upload')); }, [me, router]);
   useEffect(() => { if (me && !me.handle) router.replace('/welcome?next=/upload'); }, [me, router]);

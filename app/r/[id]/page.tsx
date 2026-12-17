@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { counts, getRecipe, okMedia, profileMeta, settings } from '@/lib/db';
 import { serverClient } from '@/lib/supabase';
-import { SKILLS, type Media } from '@/lib/seed';
+import { type Media } from '@/lib/seed';
+import { allSkills } from '@/lib/skills';
 import { Avatar } from '@/components/Avatar';
 import { AiButtons, Carousel, Comments, DeleteRecipe, FillSteps, FollowButton, OwnerMediaLink, OwnerStats, Report, TryUpload, Viewed } from '@/components/RecipeParts';
 import Copy from '@/components/Copy';
@@ -36,6 +37,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
   const ownRef = x.refLink && x.medias.length ? x.refLink : undefined;
   const higgsRef = ownRef && isHiggs(ownRef) ? ownRef : st.refs.higgsfield;
   const name = names[x.author] || x.author;
+  const SKILLS = await allSkills();
   const skills = x.skills.map((id) => SKILLS.find((s) => s.id === id)).filter(Boolean);
   return (
     <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>

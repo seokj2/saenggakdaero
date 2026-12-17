@@ -1,0 +1,56 @@
+// 깃허브 저장소에서 스킬의 SKILL.md 원문을 가져옴 (설치 없이 써보기용). 하루 캐시.
+const GH = 'https://api.github.com';
+const RAW = 'https://raw.githubusercontent.com';
+const MAX = 6000; // 프롬프트에 넣을 최대 글자 (링크로 여는 AI 주소 길이 한도 때문)
+
+const headers = (): Record<string, string> => {
+  const h: Record<string, string> = { accept: 'application/vnd.github+json', 'user-agent': 'ttalkkak' };
+  if (process.env.GITHUB_TOKEN) h.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  return h;
+};
+
+async function tree(repo: string): Promise<string[]> {
+  const r = await fetch(`${GH}/repos/${repo}/git/trees/HEAD?recursive=1`, { headers: headers(), next: { revalidate: 86400 } });
+  if (!r.ok) return [];
+  const j = (await r.json()) as { tree?: { path: string; type: string }[] };
+  return (j.tree || []).filter((t) => t.type === 'blob' && /(^|\/)SKILL\.md$/i.test(t.path)).map((t) => t.path);
+}
+
+const dirName = (p: string) => p.split('/').slice(-2, -1)[0] || '';
+
+async function raw(repo: string, path: string) {
+  const r = await fetch(`${RAW}/${repo}/HEAD/${path.split('/').map(encodeURIComponent).join('/')}`, { next: { revalidate: 86400 } });
+  return r.ok ? (await r.text()).trim() : '';
+}
+
+export type SkillMd = { name: string; path: string; text: string }[];
+
+/** skill 이름의 SKILL.md 와, 본문이 가리키는 같은 저장소의 다른 스킬(최대 2개)을 가져옴 */
+export async function getSkillMd(repo: string, skill: string): Promise<SkillMd> {
+  const paths = await tree(repo);
+  if (!paths.length) return [];
+  const want = skill.toLowerCase();
+  const main = paths.find((p) => dirName(p).toLowerCase() === want) || paths.find((p) => p.toLowerCase().includes(want)) || (paths.length === 1 ? paths[0] : '');
+  if (!main) return [];
+  const out: SkillMd = [];
+  const text = await raw(repo, main);
+  if (!text) return [];
+  out.push({ name: dirName(main) || skill, path: main, text });
+  // 다른 스킬을 부르는 스킬이면 그것도 같이 (예: "grilling 스킬을 불러")
+  const others = paths.filter((p) => p !== main && dirName(p).length >= 4);
+  for (const p of others) {
+    if (out.length >= 3) break;
+    const n = dirName(p);
+    if (new RegExp(`["'\`\\s(/]${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["'\`\\s).,/]`, 'i').test(' ' + text + ' ')) {
+      const t = await raw(repo, p);
+      if (t) out.push({ name: n, path: p, text: t });
+    }
+  }
+  // 길이 제한: 뒤쪽부터 자름
+  let left = MAX;
+  return out.map((f) => {
+    const t = f.text.length > left ? f.text.slice(0, Math.max(0, left)) + '\n…(이하 생략)' : f.text;
+    left -= t.length;
+    return { ...f, text: t };
+  }).filter((f) => f.text.length > 20);
+}

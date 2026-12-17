@@ -61,6 +61,7 @@ type SeedRecipe = {
 };
 
 export const SKILLS: Skill[] = seed.skills as unknown as Skill[];
+const ALL_SEED = SKILLS;
 export const TOOLS: Tool[] = seed.tools as Tool[];
 export const CREATORS: Creator[] = seed.creators as Creator[];
 
@@ -104,6 +105,15 @@ export const tryPrompt = (r: Skill, t: string) => `GitHub에 있는 "${r.r}" 스
 
 SKILL.md를 못 읽으면 그렇다고 먼저 말하고, 저장소 설명을 보고 최대한 비슷하게 해줘. 애매한 건 시작 전에 한 번만 물어봐.`;
 
+/** SKILL.md 원문을 직접 넣은 써보기 프롬프트 (서버가 깃허브에서 가져온 경우) */
+export const tryPromptWith = (r: Skill, skill: string, t: string, files: { name: string; text: string }[]) => `아래는 GitHub "${r.r}"의 "${skill}" 스킬 지침(SKILL.md)이야. 설치하지 말고, 이 대화에서 이 지침대로 아래 일을 해줘.
+
+할 일: ${t}
+
+지침에 나오는 파일이나 도구를 여기서 쓸 수 없으면, 그 부분은 최대한 비슷하게 대신하고 그렇다고 짧게 말해줘. 애매한 건 시작 전에 한 번만 물어봐.
+
+${files.map((f) => `<SKILL.md name="${f.name}">\n${f.text}\n</SKILL.md>`).join('\n\n')}`;
+
 export const DEFAULT_TRY = '이 스킬로 뭘 할 수 있는지, 예시 하나를 직접 만들어서 보여줘';
 
 export function installCmd(r: Skill, skill: string) {
@@ -113,7 +123,7 @@ export function installCmd(r: Skill, skill: string) {
 export const fmtStars = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n));
 
 // 한국어 키워드로 스킬 찾기 (무료, Claude 안 씀)
-export function findSkills(q: string, stars: Record<string, number>) {
+export function findSkills(q: string, stars: Record<string, number>, SKILLS: Skill[] = ALL_SEED) {
   const raw = q.trim().replace(/\s/g, '');
   const cat = SKILL_CATS.find((c) => c !== '전체' && (raw === c.replace(/\s/g, '') || c.split('·').includes(raw)));
   const st = (r: Skill) => stars[r.r] ?? r.st;

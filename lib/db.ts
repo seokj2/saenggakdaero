@@ -1,5 +1,6 @@
 import { serverClient } from './supabase';
-import { CREATORS, OFFICIAL, SKILLS, type Creator, type Media, type Recipe } from './seed';
+import { CREATORS, OFFICIAL, type Creator, type Media, type Recipe } from './seed';
+import { allSkills } from './skills';
 
 type Row = {
   id: string; author: string; kind: 'recipe' | 'skill'; title: string; prompt: string; category: string; ai: string[];
@@ -108,7 +109,7 @@ export async function counts() {
 export async function starData() {
   const stars: Record<string, number> = {};
   const growth: Record<string, number> = {};
-  SKILLS.forEach((s) => (stars[s.r] = s.st));
+  (await allSkills()).forEach((s) => (stars[s.r] = s.st));
   let updated: string | null = null;
   const sb = await serverClient();
   if (sb) {
@@ -145,6 +146,7 @@ export async function settings() {
 // 지금 뜨는 것: 최근 24시간 딸깍이 있는 ㄸㄲ + 별이 오르는 스킬. 데이터가 없으면 빈 목록.
 export type HotItem = { kind: 'recipe' | 'skill'; href: string; title: string; metric: string };
 export async function hotItems(list: Recipe[], growth: Record<string, number>): Promise<HotItem[]> {
+  const sks = await allSkills();
   const out: HotItem[] = [];
   const sb = await serverClient();
   if (sb) {
@@ -155,7 +157,7 @@ export async function hotItems(list: Recipe[], growth: Record<string, number>): 
     });
   }
   Object.entries(growth).filter(([, g]) => g > 0).sort((a, b) => b[1] - a[1]).slice(0, 5).forEach(([repo, g]) => {
-    const s = SKILLS.find((k) => k.r === repo);
+    const s = sks.find((k) => k.r === repo);
     if (s) out.push({ kind: 'skill', href: '/skills/' + s.id, title: s.ko || repo.split('/')[1], metric: `별 +${g}%` });
   });
   // ㄸㄲ과 스킬을 번갈아 섞어요

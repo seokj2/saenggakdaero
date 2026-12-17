@@ -1,16 +1,17 @@
 import Rank from '@/components/Rank';
 import SkillFinder from '@/components/SkillFinder';
 import { starData } from '@/lib/db';
+import { allSkills } from '@/lib/skills';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '스킬 순위 · 딸깍' };
 
 export default async function Skills() {
-  const sd = await starData();
+  const [sd, skills] = await Promise.all([starData(), allSkills()]);
   return (
     <div className="wrap cols">
-      <div className="col"><Rank full stars={sd.stars} growth={sd.growth} updated={sd.updated} /></div>
-      <aside className="col"><SkillFinder stars={sd.stars} /></aside>
+      <div className="col"><Rank full skills={skills} stars={sd.stars} growth={sd.growth} updated={sd.updated} /></div>
+      <aside className="col"><SkillFinder stars={sd.stars} skills={skills} /></aside>
     </div>
   );
 }

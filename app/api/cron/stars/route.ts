@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { SKILLS } from '@/lib/seed';
+import { allSkills } from '@/lib/skills';
 
 // Vercel 크론이 하루 한 번 부름. GitHub 별 수를 가져와 저장해요.
 export async function GET(req: Request) {
@@ -12,6 +12,7 @@ export async function GET(req: Request) {
   const headers: Record<string, string> = { accept: 'application/vnd.github+json' };
   if (process.env.GITHUB_TOKEN) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const day = new Date().toISOString().slice(0, 10);
+  const SKILLS = await allSkills();
   const rows: { repo: string; stars: number }[] = [];
   for (const s of SKILLS) {
     const r = await fetch(`https://api.github.com/repos/${s.r}`, { headers, cache: 'no-store' });

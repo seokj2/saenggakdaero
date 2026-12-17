@@ -1,6 +1,7 @@
 // 릴스(캡션·영상)를 보고 딸깍 안에서 제일 비슷한 ㄸㄲ을 고름. Gemini 사용.
-import { createClient } from '@supabase/supabase-js';
-import { OFFICIAL, SKILLS } from './seed';
+import { OFFICIAL } from './seed';
+import { allSkills } from './skills';
+import type { Skill } from './seed';
 import { SITE } from './site';
 
 export type Match = {
@@ -49,10 +50,8 @@ async function uploadVideo(buf: Buffer, mime: string): Promise<string | null> {
   return f.uri;
 }
 
-export function admin() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
-}
+export { admin } from './sbadmin';
+import { admin } from './sbadmin';
 
 export async function candidates(): Promise<Cand[]> {
   const out: Cand[] = OFFICIAL.map((r) => ({ id: r.id, title: r.title, category: r.category, prompt: r.prompt }));
@@ -84,8 +83,8 @@ const SEE = (caption: string, withVideo: boolean) => `인스타 릴스나 게시
 JSON 하나만: {"ai": AI 도구나 AI 결과물을 다루는 릴스면 true, "skill_intro": true 또는 false, "skill_names": ["이름", ...], "skill_what": "skill_intro면 소개된 스킬들이 하는 일 한 문장, 아니면 빈 문자열", "output": "image" | "video" | "text" | "automation" | "app" | "none", "shows": "output이 none이 아니면 화면에 나온 결과물의 모습 한 문장, none이면 빈 문자열", "summary": "릴스 내용 한 줄"}`;
 
 // 스킬 소개 릴스: 딸깍 스킬 페이지 중 맞는 것 고르기
-const SKILL_LIST = () => SKILLS.map((k) => `- id=${k.id} | ${k.r} | ${k.ko} | 들어있는 스킬: ${k.sk.map((x) => x[0]).slice(0, 12).join(', ')} | ${k.kw || ''}`).join('\n');
-const PICK_SKILL = (names: string[], what: string) => `AI 스킬 소개 사이트 "딸깍"의 매칭이야.
+const SKILL_LIST = (SKILLS: Skill[]) => SKILLS.map((k) => `- id=${k.id} | ${k.r} | ${k.ko} | 들어있는 스킬: ${k.sk.map((x) => x[0]).slice(0, 12).join(', ')} | ${k.kw || ''}`).join('\n');
+const PICK_SKILL = (SKILLS: Skill[], names: string[], what: string) => `AI 스킬 소개 사이트 "딸깍"의 매칭이야.
 어떤 릴스가 소개한 스킬·도구 이름: ${names.length ? names.join(', ') : '(이름 안 나옴)'}
 소개된 내용: ${what}
 
@@ -95,7 +94,7 @@ const PICK_SKILL = (names: string[], what: string) => `AI 스킬 소개 사이�
 - 없으면 빈 배열. 억지로 고르지 마.
 
 스킬 목록:
-${SKILL_LIST()}
+${SKILL_LIST(SKILLS)}
 
 JSON 하나만: {"ids": ["id", ...], "reason": "이유 한 줄"}`;
 
@@ -149,7 +148,8 @@ export async function matchReel(caption: string, videoUrl?: string): Promise<Mat
     const base: Match = { ai: !!seen.ai, output, shows, summary: String(seen.summary || '').slice(0, 200), id: null, confidence: 0, via, reason: '', hook: '', skillIntro: false };
     if (seen.skill_intro) {
       const names = (Array.isArray(seen.skill_names) ? seen.skill_names : []).map(String).slice(0, 10);
-      const p = await gemini([{ text: PICK_SKILL(names, String(seen.skill_what || base.summary)) }]);
+      const SKILLS = await allSkills();
+      const p = await gemini([{ text: PICK_SKILL(SKILLS, names, String(seen.skill_what || base.summary)) }]);
       if (!p) return null;
       const ids = (Array.isArray(p.ids) ? p.ids : []).map(String);
       const skills = SKILLS.filter((k) => ids.includes(k.id)).slice(0, 3).map((k) => ({ id: k.id, r: k.r, ko: k.ko }));
