@@ -10,6 +10,24 @@ type Deep = { kind?: string; goal?: string; result?: string; tools?: { name: str
 type Row = { id: string; at: string; sent: number; summary: string; deep: Deep | null; verify: Verify | null };
 
 const PASS = 85;
+
+/** 클립보드 복사: 권한이 막혀도 예전 방식으로 한 번 더 시도 */
+async function copyText(s: string) {
+  try { await navigator.clipboard.writeText(s); return true; } catch {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = s; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch { return false; }
+}
+
+function CopyBtn({ text }: { text: string }) {
+  const [s, setS] = useState('');
+  return <button onClick={async () => { setS((await copyText(text)) ? '복사됨' : '복사 실패: 상자 안을 눌러 Ctrl+A, Ctrl+C'); setTimeout(() => setS(''), 2500); }}>{s || '복사'}</button>;
+}
 const post = (b: object) => fetch('/api/admin/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((x) => x.json()).catch(() => null);
 
 /** 지금 하고 있는 일 */
@@ -31,7 +49,7 @@ function RoundView({ x, best, open }: { x: Round; best: boolean; open: boolean }
       <h4>프롬프트 <span className="sub">{x.prompt.length.toLocaleString()}자</span></h4>
       <pre className="vfp">{x.prompt}</pre>
       <div className="vfbar">
-        <button onClick={() => navigator.clipboard?.writeText(x.prompt)}>복사</button>
+        <CopyBtn text={x.prompt} />
       </div>
       <h4>돌려본 대화</h4>
       <Talk talk={x.talk} />
@@ -87,7 +105,7 @@ function Item({ r: r0 }: { r: Row }) {
             <div className="vfr now">
               <p><b>{(v?.rounds.length || 0) + 1}번째</b> <span className="sub">{busy ? '지금 ' + nowDoing(v) + ' 중' : '다음: ' + nowDoing(v)}</span></p>
               {v?.step && <><h4>프롬프트 <span className="sub">{v.step.prompt.length.toLocaleString()}자</span></h4><pre className="vfp">{v.step.prompt}</pre>
-              <div className="vfbar"><button onClick={() => navigator.clipboard?.writeText(v.step!.prompt)}>복사</button>{v.env !== 'code' && <a className="btn" href={claudeUrl(v.step.prompt)} target="_blank" rel="noopener">Claude에서 열기</a>}</div>
+              <div className="vfbar"><CopyBtn text={v.step.prompt} />{v.env !== 'code' && <a className="btn" href={claudeUrl(v.step.prompt)} target="_blank" rel="noopener">Claude에서 열기</a>}</div>
               {v.step.talk.length > 0 && <><h4>돌려본 대화</h4><Talk talk={v.step.talk} /></>}</>}
             </div>
           )}
