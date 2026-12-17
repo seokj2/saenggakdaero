@@ -19,28 +19,27 @@ export default function Admin() {
   if (me === undefined) return null;
   if (!me?.isAdmin) return <div className="narrow"><section className="mod dt"><div className="b"><p>관리자만 볼 수 있어요.</p></div></section></div>;
   const shown = (rows || []).filter((r) => all || r.kind === 'reel');
+  const tone = (r: Row) => (r.err && r.err !== 'text ok' ? 'bad' : r.result.startsWith('ㄸㄲ') || (r.result.startsWith('스킬:')) ? 'ok' : 'none');
   return (
-    <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
-      <div className="col"><section className="mod">
-        <div className="t"><h2>인스타 DM</h2>
-          <span><button aria-pressed={!all} onClick={() => setAll(false)}>릴스</button> <button aria-pressed={all} onClick={() => setAll(true)}>전체</button> <button onClick={load}>새로고침</button></span>
-        </div>
-        <div className="b scroll">
+    <div className="wrap cols" style={{ gridTemplateColumns: 'minmax(0,1fr)', maxWidth: 820 }}><div className="col">
+      <section className="mod">
+        <div className="t"><h2>인스타 DM</h2><button onClick={load}>새로고침</button></div>
+        <div className="b">
+          <div className="tabs"><button aria-pressed={!all} onClick={() => setAll(false)}>릴스·게시글</button><button aria-pressed={all} onClick={() => setAll(true)}>전체</button></div>
           {rows === null ? <p className="empty">불러오는 중</p> : shown.length ? (
-            <table className="tb adm"><colgroup><col style={{ width: 104 }} /><col style={{ width: '22%' }} /><col /><col /></colgroup>
-              <thead><tr><th>시간</th><th>결과</th><th>릴스 내용</th><th>판단 이유</th></tr></thead><tbody>
+            <ul className="dmlog">
               {shown.map((r) => (
-                <tr key={r.id}>
-                  <td className="nw">{when(r.at)}<br /><span className="sub">{KIND[r.kind]} · {r.who}</span></td>
-                  <td>{r.result || '-'}{r.err && r.err !== 'text ok' && <div className="bad">{r.err}</div>}</td>
-                  <td>{r.summary}</td>
-                  <td className="sub">{r.reason}</td>
-                </tr>
+                <li key={r.id}>
+                  <div className="meta"><span>{when(r.at)}</span><span>{KIND[r.kind]}</span><span className="mono">{r.who}</span></div>
+                  <p className={'res ' + tone(r)}>{r.err && r.err !== 'text ok' ? r.err : r.result || KIND[r.kind]}</p>
+                  {r.summary && <p className="sum">{r.summary}</p>}
+                  {r.reason && <p className="why">{r.reason}</p>}
+                </li>
               ))}
-            </tbody></table>
+            </ul>
           ) : <p className="empty">기록이 없어요.</p>}
         </div>
-      </section></div>
-    </div>
+      </section>
+    </div></div>
   );
 }

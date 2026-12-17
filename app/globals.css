@@ -733,9 +733,14 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .sh-cap{pointer-events:none}.sh-cap>*{pointer-events:auto}
 
 /* 관리자 DM 기록 */
-table.adm{table-layout:fixed;min-width:640px}
-table.adm th{white-space:nowrap}
-table.adm td{line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
-table.adm .nw{white-space:nowrap}
-table.adm .sub{color:var(--mut,#777);font-size:12px}
-table.adm .bad{color:#c0392b;font-size:12px;margin-top:4px}
+.dmlog{list-style:none;margin:0;padding:0}
+.dmlog li{padding:14px 2px;border-bottom:1px solid var(--bd)}
+.dmlog li:last-child{border-bottom:0}
+.dmlog .meta{display:flex;gap:8px;font-size:12px;color:var(--mute);margin-bottom:6px}
+.dmlog .res{margin:0 0 6px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px}
+.dmlog .res::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
+.dmlog .res.ok::before{background:#7cb518}
+.dmlog .res.bad{color:var(--rk)}
+.dmlog .res.bad::before{background:var(--rk)}
+.dmlog .sum{margin:0 0 4px;font-size:14px;line-height:1.6}
+.dmlog .why{margin:0;font-size:12px;line-height:1.6;color:var(--mute)}
