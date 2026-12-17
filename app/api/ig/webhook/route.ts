@@ -116,7 +116,7 @@ async function postback(from: string, payload: string, me?: string) {
 
 // 봇이 보내는 문장 앞부분. 에코 중 이걸로 시작하지 않는 글은 운영자가 직접 쓴 것
 const HINT = '인스타에서 AI 릴스를 이 DM으로 공유해 주시면, 딸깍에서 비슷한 ㄸㄲ을 찾아 링크로 보내드려요.';
-const BOT = [HINT, '보고 따라 하고 싶은', '오늘은 여기까지', '오늘 요청이 많아서', '설명 위주 릴스라', '이거랑 비슷한', '아직 딱 맞는', 'AI로 만든 릴스를', '지금은 분석이', 'https://'].map((t) => t.slice(0, 8));
+const BOT = [HINT, '보고 따라 하고 싶은', '오늘은 여기까지', '오늘 요청이 많아서', '설명 위주 릴스라', '릴스에 나온 스킬', '이거랑 비슷한', '아직 딱 맞는', 'AI로 만든 릴스를', '지금은 분석이', 'https://'].map((t) => t.slice(0, 8));
 const HUMAN_HOLD = 12 * 36e5; // 운영자가 직접 답하면 12시간 동안 봇 글 답장 멈춤
 
 async function recent(sb: ReturnType<typeof admin>, who: string, mark: string, ms: number) {
@@ -158,7 +158,7 @@ async function handle(m: Msg) {
   let result: Match | null = null;
   if (sb && reelId) {
     const { data } = await sb.from('ig_reels').select('result').eq('reel_id', reelId).maybeSingle();
-    if (data?.result && (data.result as Match).output !== undefined) result = data.result as Match; // 옛 방식 결과는 다시 분석
+    if (data?.result && (data.result as Match).skillIntro !== undefined) result = data.result as Match; // 옛 방식 결과는 다시 분석
   }
   if (!result && sb) {
     const [{ count: mine }, { count: all }] = await Promise.all([

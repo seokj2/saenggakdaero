@@ -1,6 +1,6 @@
 // 릴스(캡션·영상)를 보고 딸깍 안에서 제일 비슷한 ㄸㄲ을 고름. Gemini 사용.
 import { createClient } from '@supabase/supabase-js';
-import { OFFICIAL } from './seed';
+import { OFFICIAL, SKILLS } from './seed';
 import { SITE } from './site';
 
 export type Match = {
@@ -14,6 +14,8 @@ export type Match = {
   reason?: string; // 고른 이유
   hook?: string; // 카드에 쓸 한 줄
   output?: string; // 릴스 결과물 종류 (image/video/text/automation/app/none)
+  skillIntro?: boolean; // AI 스킬·도구 소개 릴스인지
+  skills?: { id: string; r: string; ko: string }[]; // 맞는 딸깍 스킬 페이지
 };
 
 type Cand = { id: string; title: string; category: string; prompt: string; outcome?: string };
@@ -71,12 +73,30 @@ const list = (c: Cand[]) =>
 // 1단계: ㄸㄲ 목록 없이 릴스만 봄 (목록에 끌려가지 않게)
 const SEE = (caption: string, withVideo: boolean) => `인스타 릴스 하나를 분석해.${withVideo ? ' 영상이 첨부돼 있어. 화면과 자막·음성을 보고 판단해.' : ''}
 - 캡션의 홍보 문구("댓글 남기면 DM", 해시태그, 계정 홍보)는 근거로 쓰지 마.
+- "skill_intro": Claude 스킬, Claude Code·Codex 같은 AI 에이전트용 스킬·플러그인·MCP·깃허브 도구를 소개하거나 추천하는 릴스면 true.
+- "skill_names": 릴스에 나온 스킬·도구·깃허브 저장소 이름을 화면·자막·음성·캡션에서 그대로 적어. 없으면 빈 배열.
 - "output"은 영상 화면에 AI로 만든 구체적인 결과물이 실제로 보일 때만 그 종류를 적어. 사람이 말로 팁·비교·후기·노하우를 설명하는 영상이면, AI 얘기를 하더라도 "none".
 
 캡션:
 """${caption.slice(0, 2000)}"""
 
-JSON 하나만: {"ai": AI 도구나 AI 결과물을 다루는 릴스면 true, "output": "image" | "video" | "text" | "automation" | "app" | "none", "shows": "output이 none이 아니면 화면에 나온 결과물의 모습 한 문장, none이면 빈 문자열", "summary": "릴스 내용 한 줄"}`;
+JSON 하나만: {"ai": AI 도구나 AI 결과물을 다루는 릴스면 true, "skill_intro": true 또는 false, "skill_names": ["이름", ...], "skill_what": "skill_intro면 소개된 스킬들이 하는 일 한 문장, 아니면 빈 문자열", "output": "image" | "video" | "text" | "automation" | "app" | "none", "shows": "output이 none이 아니면 화면에 나온 결과물의 모습 한 문장, none이면 빈 문자열", "summary": "릴스 내용 한 줄"}`;
+
+// 스킬 소개 릴스: 딸깍 스킬 페이지 중 맞는 것 고르기
+const SKILL_LIST = () => SKILLS.map((k) => `- id=${k.id} | ${k.r} | ${k.ko} | 들어있는 스킬: ${k.sk.map((x) => x[0]).slice(0, 12).join(', ')} | ${k.kw || ''}`).join('\n');
+const PICK_SKILL = (names: string[], what: string) => `AI 스킬 소개 사이트 "딸깍"의 매칭이야.
+어떤 릴스가 소개한 스킬·도구 이름: ${names.length ? names.join(', ') : '(이름 안 나옴)'}
+소개된 내용: ${what}
+
+아래 딸깍 스킬 목록에서 릴스가 소개한 것과 "같은 스킬"을 골라. 최대 3개.
+- 이름(저장소 이름, 들어있는 스킬 이름)이 같거나 분명히 같은 도구일 때만 골라.
+- 이름이 안 나왔으면 하는 일이 거의 똑같을 때만, 확신이 높을 때 1개만.
+- 없으면 빈 배열. 억지로 고르지 마.
+
+스킬 목록:
+${SKILL_LIST()}
+
+JSON 하나만: {"ids": ["id", ...], "reason": "이유 한 줄"}`;
 
 // 2단계: 1단계 설명과 ㄸㄲ 결과물 설명만 비교 (글만)
 const PICK = (c: Cand[], output: string, shows: string) => `AI 프롬프트 사이트 "딸깍"의 매칭이야.
@@ -125,7 +145,15 @@ export async function matchReel(caption: string, videoUrl?: string): Promise<Mat
     if (!seen) return null;
     const output = String(seen.output || 'none');
     const shows = String(seen.shows || '').slice(0, 200);
-    const base: Match = { ai: !!seen.ai, output, shows, summary: String(seen.summary || '').slice(0, 200), id: null, confidence: 0, via, reason: '', hook: '' };
+    const base: Match = { ai: !!seen.ai, output, shows, summary: String(seen.summary || '').slice(0, 200), id: null, confidence: 0, via, reason: '', hook: '', skillIntro: false };
+    if (seen.skill_intro) {
+      const names = (Array.isArray(seen.skill_names) ? seen.skill_names : []).map(String).slice(0, 10);
+      const p = await gemini([{ text: PICK_SKILL(names, String(seen.skill_what || base.summary)) }]);
+      if (!p) return null;
+      const ids = (Array.isArray(p.ids) ? p.ids : []).map(String);
+      const skills = SKILLS.filter((k) => ids.includes(k.id)).slice(0, 3).map((k) => ({ id: k.id, r: k.r, ko: k.ko }));
+      return { ...base, ai: true, skillIntro: true, skills, reason: String(p.reason || '').slice(0, 300) };
+    }
     if (!base.ai || output === 'none' || !shows) return { ...base, reason: '결과물이 나오지 않는 릴스' };
     const p = await gemini([{ text: PICK(c, output, shows) }]);
     if (!p) return null;
@@ -171,6 +199,10 @@ export async function matchReel(caption: string, videoUrl?: string): Promise<Mat
 
 export function replyText(m: Match | null): string {
   if (!m) return '지금은 분석이 잠깐 안 돼요. 조금 뒤에 다시 보내주세요.';
+  if (m.skillIntro)
+    return m.skills?.length
+      ? '릴스에 나온 스킬이에요\n' + m.skills.map((k) => `${k.r}\n${SITE}/skills/${k.id}`).join('\n')
+      : `릴스에 나온 스킬은 아직 딸깍에 없어요. 스킬 순위에서 비슷한 걸 찾아보세요.\n${SITE}/skills`;
   if (!m.ai) return 'AI로 만든 릴스를 보내주시면 딸깍에서 비슷한 ㄸㄲ을 찾아드려요.';
   if (m.output === 'none') return '설명 위주 릴스라 따라 할 결과물을 못 찾았어요. AI로 만든 결과물이 나오는 릴스를 보내주세요.';
   if (matched(m)) return `이거랑 비슷한 ㄸㄲ이에요\n${m.title ? m.title + '\n' : ''}${SITE}/r/${m.id}`;
@@ -181,6 +213,26 @@ const matched = (m: Match) => !!m.id && m.confidence >= (m.via === 'video' ? 0.7
 
 // 링크 대신 버튼 카드로 보내는 메시지. 실패하면 replyText로 대신 보냄.
 export function replyCard(m: Match | null, img?: string): object | null {
+  if (m?.skillIntro) {
+    if (!m.skills?.length)
+      return {
+        attachment: { type: 'template', payload: { template_type: 'button', text: '릴스에 나온 스킬은 아직 딸깍에 없어요. 스킬 순위에서 비슷한 걸 찾아보세요.', buttons: [{ type: 'web_url', url: `${SITE}/skills`, title: '스킬 순위' }] } },
+      };
+    return {
+      attachment: {
+        type: 'template',
+        payload: {
+          template_type: 'generic',
+          elements: m.skills.map((k) => ({
+            title: k.r.slice(0, 80),
+            subtitle: k.ko.slice(0, 80),
+            default_action: { type: 'web_url', url: `${SITE}/skills/${k.id}` },
+            buttons: [{ type: 'web_url', url: `${SITE}/skills/${k.id}`, title: '스킬 보기' }],
+          })),
+        },
+      },
+    };
+  }
   if (!m || !m.ai || m.output === 'none') return null;
   if (matched(m))
     return {
