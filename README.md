@@ -48,10 +48,10 @@ GitHub → Settings → Developer settings → **Fine-grained tokens** → Gener
 
 ### 5. Vercel 배포
 
-1. https://vercel.com 에 GitHub로 가입 → **Add New → Project** → `saenggakdaero` 저장소 선택.
+1. https://vercel.com 에 GitHub로 가입 → **Add New → Project** → 딸깍 저장소 선택.
 2. **Environment Variables**에 `.env.example`의 값을 전부 넣어요.
    - `CRON_SECRET`: 아무 긴 문자열
-   - `NEXT_PUBLIC_SITE_URL`: 배포된 주소 (예: `https://saenggakdaero.vercel.app`)
+   - `NEXT_PUBLIC_SITE_URL`: 배포된 주소 (예: `https://ttalkkak.studio`)
 3. **Deploy**.
 4. Supabase **Authentication → URL Configuration**
    - Site URL: 배포된 주소

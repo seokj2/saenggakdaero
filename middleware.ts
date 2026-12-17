@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
 const MAIN = 'https://ttalkkak.studio';
-const OLD_HOSTS = ['saenggakdaero.vercel.app', 'saenggakdaero-milhouse3.vercel.app', 'www.ttalkkak.studio'];
+const OLD_HOSTS = ['saenggakdaero.vercel.app', 'saenggakdaero-milhouse3.vercel.app', 'ttalkkak.vercel.app', 'ttalkkak-milhouse3.vercel.app', 'www.ttalkkak.studio'];
 
 export async function middleware(req: NextRequest) {
   // 예전 주소·www로 들어오면 대표 주소로 보내요. Claude 연결(/api, /.well-known)은 예전 주소 그대로 둬요.
