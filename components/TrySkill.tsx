@@ -9,10 +9,18 @@ export default function TrySkill({ r, initial }: { r: Skill; initial: string }) 
   const [t, setT] = useState(initial);
   const [skill, setSkill] = useState(r.sk[0]?.[0] || '');
   const [files, setFiles] = useState<Record<string, F[]>>({});
+  const [names, setNames] = useState<[string, string][]>(r.sk);
   useEffect(() => {
     if (!skill || files[skill]) return;
     fetch(`/api/skill-md?id=${encodeURIComponent(r.id)}&skill=${encodeURIComponent(skill)}`)
-      .then((x) => x.json()).then((j) => setFiles((f) => ({ ...f, [skill]: j.files || [] }))).catch(() => setFiles((f) => ({ ...f, [skill]: [] })));
+      .then((x) => x.json()).then((j) => {
+        setFiles((f) => ({ ...f, [skill]: j.files || [] }));
+        // 목록에 적힌 이름이 저장소와 안 맞으면 저장소에 실제로 있는 스킬로 바꿔서 다시 가져옴
+        if (!j.files?.length && j.available?.length && !j.available.includes(skill)) {
+          setNames(j.available.map((n: string) => [n, r.sk.find((k) => k[0] === n)?.[1] || ''] as [string, string]));
+          setSkill(j.available[0]);
+        }
+      }).catch(() => setFiles((f) => ({ ...f, [skill]: [] })));
   }, [r.id, skill, files]);
   const got = files[skill];
   const task = t.trim() || DEFAULT_TRY;
@@ -20,11 +28,11 @@ export default function TrySkill({ r, initial }: { r: Skill; initial: string }) 
   return (
     <>
       <div className="fill">
-        {r.sk.length > 1 && (
+        {names.length > 1 && (
           <>
             <label htmlFor="trysk">스킬</label>
             <select id="trysk" value={skill} onChange={(e) => setSkill(e.target.value)}>
-              {r.sk.map(([n, d]) => <option key={n} value={n}>{n} · {d}</option>)}
+              {names.map(([n, d]) => <option key={n} value={n}>{d ? `${n} · ${d}` : n}</option>)}
             </select>
           </>
         )}

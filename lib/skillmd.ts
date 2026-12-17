@@ -25,15 +25,36 @@ async function raw(repo: string, path: string) {
 
 export type SkillMd = { name: string; path: string; text: string }[];
 
+/** 저장소에 들어있는 스킬 이름들 (폴더 이름, 중복 제거) */
+export async function skillNames(repo: string): Promise<string[]> {
+  const paths = await tree(repo);
+  return [...new Set(paths.map((p) => dirName(p) || repo.split('/')[1]))].slice(0, 80);
+}
+
+// 심볼릭 링크면 파일 내용이 다른 경로 한 줄뿐이라, 그 경로를 따라가서 읽음
+async function rawFollow(repo: string, path: string) {
+  let t = await raw(repo, path);
+  if (t && t.length < 300 && /^\.{1,2}\//.test(t) && !t.includes('\n')) {
+    const parts = path.split('/').slice(0, -1);
+    for (const seg of t.split('/')) {
+      if (seg === '..') parts.pop();
+      else if (seg !== '.') parts.push(seg);
+    }
+    t = await raw(repo, parts.join('/'));
+  }
+  return t;
+}
+
 /** skill 이름의 SKILL.md 와, 본문이 가리키는 같은 저장소의 다른 스킬(최대 2개)을 가져옴 */
 export async function getSkillMd(repo: string, skill: string): Promise<SkillMd> {
   const paths = await tree(repo);
   if (!paths.length) return [];
   const want = skill.toLowerCase();
-  const main = paths.find((p) => dirName(p).toLowerCase() === want) || paths.find((p) => p.toLowerCase().includes(want)) || (paths.length === 1 ? paths[0] : '');
+  const exact = paths.filter((p) => dirName(p).toLowerCase() === want).sort((a, b) => a.length - b.length);
+  const main = exact.find((p) => !p.startsWith('.')) || exact[0] || paths.find((p) => p.toLowerCase().includes(want)) || (paths.length === 1 ? paths[0] : '');
   if (!main) return [];
   const out: SkillMd = [];
-  const text = await raw(repo, main);
+  const text = await rawFollow(repo, main);
   if (!text) return [];
   out.push({ name: dirName(main) || skill, path: main, text });
   // 다른 스킬을 부르는 스킬이면 그것도 같이 (예: "grilling 스킬을 불러")
@@ -42,7 +63,7 @@ export async function getSkillMd(repo: string, skill: string): Promise<SkillMd> 
     if (out.length >= 3) break;
     const n = dirName(p);
     if (new RegExp(`["'\`\\s(/]${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["'\`\\s).,/]`, 'i').test(' ' + text + ' ')) {
-      const t = await raw(repo, p);
+      const t = await rawFollow(repo, p);
       if (t) out.push({ name: n, path: p, text: t });
     }
   }
