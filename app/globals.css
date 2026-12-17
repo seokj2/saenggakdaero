@@ -785,3 +785,10 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .vft.ai{border-color:#c6f432}
 .vft b{font-size:12px;color:var(--mute)}
 .vft p{margin:2px 0 0;white-space:pre-wrap;font-size:13px;line-height:1.6}
+.vfr{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-top:10px}
+.vfr>summary{cursor:pointer;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)}
+.vfr .ok{color:#5a8a00;font-weight:800}
+.vfr .bad{color:var(--rk);font-weight:800}
+.vfr.now{border-color:#c6f432;border-width:2px}
+.vfr.now p{margin:0;display:flex;gap:8px;align-items:baseline}
+.vftag{font-size:11px;background:#c6f432;color:#16181d;border-radius:6px;padding:2px 6px;font-weight:700}

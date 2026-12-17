@@ -4,59 +4,89 @@ import { useEffect, useState } from 'react';
 import { claudeUrl } from '@/lib/seed';
 
 type Round = { n: number; prompt: string; talk: { who: 'ai' | 'user'; text: string }[]; score: number; problems: string[]; good: string[] };
-type Verify = { rounds: Round[]; best?: number; status: string; error?: string };
+type Step = { stage: 'talk' | 'judge'; prompt: string; talk: Round['talk'] };
+type Verify = { rounds: Round[]; best?: number; status: string; error?: string; step?: Step };
 type Deep = { kind?: string; goal?: string; result?: string; tools?: { name: string; paid?: string }[]; gaps?: string[]; creator?: string };
 type Row = { id: string; at: string; sent: number; summary: string; deep: Deep | null; verify: Verify | null };
 
 const PASS = 85;
+const post = (b: object) => fetch('/api/admin/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((x) => x.json()).catch(() => null);
 
-function Item({ r, reload }: { r: Row; reload: () => void }) {
+/** 지금 하고 있는 일 */
+const nowDoing = (v: Verify | null) => {
+  if (!v || !v.step) return '프롬프트 쓰기';
+  if (v.step.stage === 'judge') return '평가하기';
+  return `대화 ${v.step.talk.filter((m) => m.who === 'ai').length + 1}턴째`;
+};
+
+function Talk({ talk }: { talk: Round['talk'] }) {
+  return <>{talk.map((m, i) => <div key={i} className={'vft ' + m.who}><b>{m.who === 'ai' ? 'Claude' : '사용자 (시뮬레이션)'}</b><p>{m.text}</p></div>)}</>;
+}
+
+function RoundView({ x, best, open }: { x: Round; best: boolean; open: boolean }) {
+  return (
+    <details className="vfr" open={open}>
+      <summary><b>{x.n}번째</b> <span className={x.score >= PASS ? 'ok' : 'bad'}>{x.score}점</span>{best && <span className="vftag">최고</span>}</summary>
+      <h4>프롬프트 <span className="sub">{x.prompt.length.toLocaleString()}자</span></h4>
+      <pre className="vfp">{x.prompt}</pre>
+      <div className="vfbar">
+        <button onClick={() => navigator.clipboard?.writeText(x.prompt)}>복사</button>
+        <a className="btn" href={claudeUrl(x.prompt)} target="_blank" rel="noopener">Claude에서 열기</a>
+      </div>
+      <h4>돌려본 대화</h4>
+      <Talk talk={x.talk} />
+      {x.problems.length > 0 && <><h4>평가: 고칠 점</h4><ul>{x.problems.map((p, k) => <li key={k}>{p}</li>)}</ul></>}
+      {x.good.length > 0 && <><h4>평가: 잘된 점</h4><ul>{x.good.map((p, k) => <li key={k}>{p}</li>)}</ul></>}
+    </details>
+  );
+}
+
+function Item({ r: r0 }: { r: Row }) {
+  const [r, setR] = useState(r0);
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
   const v = r.verify;
   const best = v?.rounds.length ? v.rounds.reduce((a, b) => (b.score >= a.score ? b : a)) : null;
-  const run = async () => {
-    const NAME: Record<string, string> = { write: '프롬프트 쓰는 중', talk: '대화해보는 중', judge: '평가하는 중' };
-    let failed = false;
-    for (let i = 0; i < 40; i++) {
-      const j = await fetch('/api/admin/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: r.id }) }).then((x) => x.json()).catch(() => null);
-      if (!j?.ok || j.done) { if (!j?.ok) { failed = true; setBusy('실패: ' + (j?.error || '서버')); } break; }
-      const n = j.verify.rounds.length + (j.verify.step ? 1 : 0);
-      const next = j.verify.step ? (j.verify.step.stage === 'talk' ? 'talk' : 'judge') : 'write';
-      setBusy(`${n}번째 · ${NAME[next]}`);
-      if (j.stage === 'judge') reload();
+  // 한 단계 진행하고 화면 갱신. auto 면 끝날 때까지
+  const step = async (auto: boolean) => {
+    setBusy(true); setOpen(true); setMsg('');
+    for (let i = 0; i < (auto ? 40 : 1); i++) {
+      const j = await post({ id: r.id });
+      if (!j?.ok) { setMsg('실패: ' + (j?.error || '서버')); break; }
+      setR((o) => ({ ...o, verify: j.verify }));
+      if (j.done) break;
     }
-    if (!failed) setBusy('');
-    setBusy('');
-    reload();
+    setBusy(false);
   };
-  const tone = !best ? '' : best.score >= PASS ? 'ok' : 'bad';
+  const reset = async () => { setBusy(true); await post({ id: r.id, reset: true }); setR((o) => ({ ...o, verify: null })); setBusy(false); };
+  const done = v?.status === 'done';
   return (
     <li>
       <div className="meta"><span>{r.at.slice(5, 16).replace('T', ' ')}</span><span>{r.deep?.kind?.split('(')[0] || '분석 없음'}</span>{r.sent > 1 && <span>{r.sent}번 받음</span>}{r.deep?.creator && <span>{r.deep.creator}</span>}</div>
-      <p className={'dmres ' + tone}>{best ? `${best.score}점 · ${v!.rounds.length}번 고침${v!.status === 'done' ? '' : ' · 진행 중'}` : '아직 안 돌림'}</p>
+      <p className={'dmres ' + (!best ? '' : best.score >= PASS ? 'ok' : 'bad')}>{best ? `최고 ${best.score}점 · ${v!.rounds.map((x) => x.score).join(' → ')}${done ? '' : ''}` : '아직 안 돌림'}</p>
       <p className="vfsum">{r.summary}</p>
       <div className="vfbar">
-        {r.deep && v?.status !== 'done' && <button onClick={run} disabled={!!busy}>{busy || (v ? '이어서 돌리기' : '돌리기')}</button>}
-        {best && <button onClick={() => setOpen(!open)} aria-expanded={open}>{open ? '접기' : '결과 보기'}</button>}
+        {r.deep && !done && <button onClick={() => step(false)} disabled={busy}>{busy ? nowDoing(v) + ' 중' : '다음 단계: ' + nowDoing(v)}</button>}
+        {r.deep && !done && <button onClick={() => step(true)} disabled={busy}>끝까지</button>}
+        {v && <button onClick={() => setOpen(!open)} aria-expanded={open}>{open ? '접기' : '과정 보기'}</button>}
+        {v && <button onClick={reset} disabled={busy}>처음부터</button>}
+        {msg && <span className="sub">{msg}</span>}
       </div>
-      {open && best && (
+      {open && (
         <div className="vf">
           <div className="two">
             <div><b>릴스가 하려는 것</b><p>{r.deep?.goal}</p></div>
             <div><b>필요한 도구</b><p>{(r.deep?.tools || []).map((t) => `${t.name}${t.paid && t.paid !== '모름' ? ` (${t.paid})` : ''}`).join(', ') || '없음'}</p></div>
           </div>
-          {best.problems.length > 0 && <><h4>남은 지적</h4><ul>{best.problems.map((p, i) => <li key={i}>{p}</li>)}</ul></>}
-          <h4>프롬프트 <span className="sub">{best.prompt.length.toLocaleString()}자 · {best.n}번째 버전</span></h4>
-          <pre className="vfp">{best.prompt}</pre>
-          <div className="vfbar">
-            <button onClick={() => navigator.clipboard?.writeText(best.prompt)}>복사</button>
-            <a className="btn" href={claudeUrl(best.prompt)} target="_blank" rel="noopener">Claude에서 열기</a>
-          </div>
-          <details><summary>돌려본 대화</summary>
-            {best.talk.map((t, i) => <div key={i} className={'vft ' + t.who}><b>{t.who === 'ai' ? 'Claude' : '사용자'}</b><p>{t.text}</p></div>)}
-          </details>
-          <details><summary>점수 변화</summary><p className="sub">{v!.rounds.map((x) => x.score).join(' → ')}</p></details>
+          {(v?.rounds || []).map((x) => <RoundView key={x.n} x={x} best={x === best} open={false} />)}
+          {(v?.step || busy) && !done && (
+            <div className="vfr now">
+              <p><b>{(v?.rounds.length || 0) + 1}번째</b> <span className="sub">{busy ? '지금 ' + nowDoing(v) + ' 중' : '다음: ' + nowDoing(v)}</span></p>
+              {v?.step && <><h4>프롬프트 <span className="sub">{v.step.prompt.length.toLocaleString()}자</span></h4><pre className="vfp">{v.step.prompt}</pre>
+              {v.step.talk.length > 0 && <><h4>돌려본 대화</h4><Talk talk={v.step.talk} /></>}</>}
+            </div>
+          )}
         </div>
       )}
     </li>
@@ -71,7 +101,7 @@ export default function AdminVerify() {
     <section className="mod">
       <div className="t"><h2>릴스 검증</h2><button onClick={load}>새로고침</button></div>
       <div className="b">
-        {rows === null ? <p className="empty">불러오는 중</p> : rows.length ? <ul className="dmlog">{rows.map((r) => <Item key={r.id} r={r} reload={load} />)}</ul> : <p className="empty">받은 릴스가 없어요</p>}
+        {rows === null ? <p className="empty">불러오는 중</p> : rows.length ? <ul className="dmlog">{rows.map((r) => <Item key={r.id} r={r} />)}</ul> : <p className="empty">받은 릴스가 없어요</p>}
       </div>
     </section>
   );
