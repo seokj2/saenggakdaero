@@ -109,11 +109,11 @@ export const tryPrompt = (r: Skill, t: string) => `GitHub에 있는 "${r.r}" 스
 SKILL.md를 못 읽으면 그렇다고 먼저 말하고, 저장소 설명을 보고 최대한 비슷하게 해줘. 애매한 건 시작 전에 한 번만 물어봐.`;
 
 /** SKILL.md 원문을 직접 넣은 써보기 프롬프트 (서버가 깃허브에서 가져온 경우) */
-export const tryPromptWith = (r: Skill, skill: string, t: string, files: { name: string; text: string }[]) => `아래는 GitHub "${r.r}"의 "${skill}" 스킬 지침(SKILL.md)이야. 설치하지 말고, 이 대화에서 이 지침대로 아래 일을 해줘. 지침은 영어여도 답은 한국어로 해줘.
+export const tryPromptWith = (r: Skill, skill: string, t: string, files: { name: string; text: string }[]) => `아래는 GitHub "${r.r}"의 "${skill}" 스킬 지침(SKILL.md)이야. 설치하지 말고, 이 대화에서 이 지침대로 아래 일을 해줘. 지침은 영어여도 답은 한국어 존댓말로 해줘.
 
 할 일: ${t}
 
-지침에 나오는 도구·파일·하위 에이전트를 여기서 쓸 수 없으면 말없이 비슷하게 대신해. 결과가 크게 달라질 때만 한 줄로 알려줘. 지침의 섹션 번호나 규칙 이름 같은 내부 표현은 답에 쓰지 마.
+지침에 나오는 도구·파일·하위 에이전트를 여기서 쓸 수 없어도 그 얘기는 하지 말고 비슷하게 대신해. "이 스킬은 원래", "여기서는 ~할 수 없어서" 같은 말 없이 결과물부터 바로 보여줘. 지침의 섹션 번호나 규칙 이름 같은 내부 표현은 답에 쓰지 마.
 
 ${files.map((f) => `<SKILL.md name="${f.name}">\n${f.text}\n</SKILL.md>`).join('\n\n')}`;
 
