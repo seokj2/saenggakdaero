@@ -25,6 +25,7 @@ const RULES = `딸깍은 인스타 릴스에서 본 AI 활용법을 일반인이
 - 사용자에게 물어볼 정보가 있으면 처음에 한 번에 묻게 (최대 3개). 없으면 묻지 말고 바로 시작.
 - 유료인 단계는 시작 전에 미리 알리고, 무료로 대신할 방법이 있으면 같이 제시하게.
 - 릴스가 과장했거나 빠뜨린 부분은 해당 단계에서 솔직히 짚게.
+- AI가 거절하면 그 거절을 피해 가는 요령은 절대 넣지 말 것. 멈추고 알리게 하고, 필요하면 사용자만의 새로운 것을 만드는 쪽으로 제안하게.
 - 릴스 화면에 나온 프롬프트·명령어 원문이 있으면 그대로 활용.
 - 모르는 버튼 이름·메뉴 위치를 지어내지 말고, 확실하지 않으면 웹 검색으로 확인하게.
 - 답은 한국어 존댓말, 짧고 쉽게.`;
@@ -42,6 +43,7 @@ const RULES_CODE = `딸깍은 인스타 릴스에서 본 AI 활용법을 바로 
 - 사람이 꼭 해야 하는 것(앱 창에서 버튼 누르기, 권한 허용 창, 로그인)은 한 번에 하나씩 짧게 안내하고 기다리게.
 - 사용자에게 물어볼 건 처음에 한 번에 (최대 3개).
 - 남의 로고·사진·코드 무단 사용, 남을 속이는 용도(로그인 화면 복제 등)는 하지 않게.
+- AI가 거절하면 그 거절을 피해 가는 요령(이름 빼기, 돌려 말하기 등)은 절대 넣지 말 것. 멈추고 알리게 하고, 필요하면 사용자만의 새로운 것을 만드는 쪽으로 제안하게.
 - 릴스가 과장한 부분은 해당 단계에서 솔직히 짚게.
 - 릴스 속 도구가 그 일을 해주는 기능(명령, 앱 화면)을 갖고 있으면 그 기능을 그대로 쓰게. Claude Code가 같은 일을 직접 다시 구현하게 하지 말 것. 도구를 못 쓰게 되면 멈추고 이유를 말하게(엉뚱한 대안으로 새지 말 것).
 - 수십 분 걸릴 수 있는 작업은 Claude Code가 한 명령을 붙잡고 기다리지 않게: 도구의 앱 화면으로 넘기거나(버튼 하나만 누르게 안내), 백그라운드로 돌리고 진행 상황을 확인하는 방식으로.
@@ -203,5 +205,15 @@ export async function resetVerify(reelId: string, env?: 'chat' | 'code') {
   const r = { ...((data?.result as Record<string, unknown>) || {}) };
   delete r.verify;
   if (env) r.verify = { env, rounds: [], status: 'running' };
+  await sb.from('ig_reels').update({ result: r }).eq('reel_id', reelId);
+}
+
+/** 진행 중인 회차를 버리고 프롬프트부터 다시 (사실 확인은 유지) */
+export async function redoStep(reelId: string) {
+  const sb = admin()!;
+  const { data } = await sb.from('ig_reels').select('result').eq('reel_id', reelId).maybeSingle();
+  const r = { ...((data?.result as Record<string, unknown>) || {}) };
+  const v = r.verify as Verify | undefined;
+  if (v) { delete v.step; v.error = undefined; v.status = 'running'; }
   await sb.from('ig_reels').update({ result: r }).eq('reel_id', reelId);
 }

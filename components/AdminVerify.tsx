@@ -72,7 +72,8 @@ function Item({ r: r0 }: { r: Row }) {
         {r.deep && !done && <button onClick={() => step(true)} disabled={busy}>끝까지</button>}
         {v && <button onClick={() => setOpen(!open)} aria-expanded={open}>{open ? '접기' : '과정 보기'}</button>}
         {!v?.rounds.length && !v?.step && <span className="vfenv">쓰는 곳 <button aria-pressed={v?.env !== 'code'} onClick={() => reset('chat')} disabled={busy}>Claude 채팅</button><button aria-pressed={v?.env === 'code'} onClick={() => reset('code')} disabled={busy}>Claude Code</button></span>}
-        {!!v?.rounds.length && <button onClick={() => reset(v.env || 'chat')} disabled={busy}>처음부터</button>}
+        {v?.step && <button onClick={async () => { setBusy(true); await post({ id: r.id, redo: true }); setR((o) => ({ ...o, verify: o.verify ? { ...o.verify, step: undefined } : o.verify })); setBusy(false); }} disabled={busy}>프롬프트 다시 쓰기</button>}
+        {(!!v?.rounds.length || !!v?.facts) && <button onClick={() => reset(v!.env || 'chat')} disabled={busy}>처음부터</button>}
         {msg && <span className="sub">{msg}</span>}
       </div>
       {open && (
