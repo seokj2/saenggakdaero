@@ -4,10 +4,10 @@ import { collect } from '@/lib/collect';
 import { isAdmin } from '@/lib/isadmin';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 export async function GET(req: Request) {
   const cron = !!process.env.CRON_SECRET && req.headers.get('authorization') === `Bearer ${process.env.CRON_SECRET}`;
   if (!cron && !(await isAdmin())) return NextResponse.json({ ok: false }, { status: 401 });
-  return NextResponse.json({ ok: true, ...(await collect(cron ? 8 : 4)) });
+  return NextResponse.json({ ok: true, ...(await collect(cron ? 25 : 6)) });
 }

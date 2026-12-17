@@ -88,10 +88,17 @@ export default function AdminSkills({ focus }: { focus?: string }) {
     if (focus) fetch('/api/admin/skills?r=' + encodeURIComponent(focus)).then((r) => r.json()).then((j) => setOne(j.row || null));
   };
   useEffect(load, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 남은 게 없거나 깃허브 한도에 걸릴 때까지 계속 돌림
   const collect = async () => {
-    setRun('수집 중');
-    const j = await fetch('/api/cron/skills').then((r) => r.json()).catch(() => null);
-    setRun(j?.ok ? `새 저장소 ${j.found}개 중 ${j.done?.length || 0}개 처리` : '수집 실패');
+    let total = 0;
+    for (;;) {
+      setRun(`수집 중 ${total}개 처리`);
+      const j = await fetch('/api/cron/skills').then((r) => r.json()).catch(() => null);
+      if (!j?.ok) { setRun(`${total}개 처리, 중간에 실패`); break; }
+      const n = j.done?.length || 0;
+      total += n;
+      if (!j.found || !n) { setRun(j.found ? `${total}개 처리, 깃허브 한도에 걸림. 1시간 뒤 다시` : `${total}개 처리, 새 저장소 없음`); break; }
+    }
     load();
   };
   const picks = async () => {
@@ -122,7 +129,7 @@ export default function AdminSkills({ focus }: { focus?: string }) {
   const edited = (rows || []).filter((r) => r.status === 'live' && r.source !== 'github');
   return (
     <>
-      <div className="skbar"><button onClick={collect} disabled={!!run && run.endsWith('중')}>지금 수집</button><button onClick={picks} disabled={!rows || (!!run && run.includes('중 '))}>추천 스킬 등록</button>{run && <span className="sub">{run}</span>}</div>
+      <div className="skbar"><button onClick={collect} disabled={run.startsWith('수집 중')}>지금 수집</button><button onClick={picks} disabled={!rows || (!!run && run.includes('중 '))}>추천 스킬 등록</button>{run && <span className="sub">{run}</span>}</div>
       {one && <><h3 className="skt">고치는 중</h3><ul className="sklist2"><Card key={one.r} row={one} reload={() => { setOne(null); load(); }} open /></ul></>}
       {rows === null ? <p className="empty">불러오는 중</p> : (
         <>

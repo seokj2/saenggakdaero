@@ -154,7 +154,9 @@ export async function collect(limit = 6) {
   const known = new Set([...SKILLS.map((s) => s.r.toLowerCase()), ...((have || []) as { r: string }[]).map((x) => x.r.toLowerCase())]);
   const fresh = (await search()).filter((r) => !known.has(r.full_name.toLowerCase()));
   const done: { r: string; status: string }[] = [];
+  const start = Date.now();
   for (const repo of fresh.slice(0, limit)) {
+    if (Date.now() - start > 230_000) break; // 서버 시간 한도 전에 끊고 다음 호출로
     const { skills, readme, checks } = await inspect(repo);
     const id = repoId(repo.full_name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     if (!checks.skillMd) {
