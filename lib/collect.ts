@@ -41,11 +41,16 @@ function front(md: string) {
 
 const RISKY = /(curl[^\n|]*\|\s*(ba)?sh|wget[^\n|]*\|\s*(ba)?sh|rm\s+-rf\s+[~/]|base64\s+-d[^\n]*\|\s*(ba)?sh|eval\s*\(\s*atob)/i;
 
-async function inspect(repo: Repo) {
+async function treePaths(repo: Repo) {
+  const tr = await fetch(`${GH}/repos/${repo.full_name}/git/trees/${repo.default_branch || 'HEAD'}?recursive=1`, { headers: gh(), cache: 'no-store' });
+  if (!tr.ok) return null;
+  return ((((await tr.json()) as { tree?: { path: string; type: string }[] }).tree) || []).filter((t) => t.type === 'blob').map((t) => t.path);
+}
+
+async function inspect(repo: Repo, given?: string[]) {
   const branch = repo.default_branch || 'HEAD';
-  const tr = await fetch(`${GH}/repos/${repo.full_name}/git/trees/${branch}?recursive=1`, { headers: gh(), cache: 'no-store' });
-  const tree = tr.ok ? (((await tr.json()) as { tree?: { path: string; type: string }[] }).tree || []) : [];
-  const mds = tree.filter((t) => t.type === 'blob' && /(^|\/)SKILL\.md$/i.test(t.path)).map((t) => t.path);
+  const tree = given || (await treePaths(repo)) || [];
+  const mds = tree.filter((p) => /(^|\/)SKILL\.md$/i.test(p)).sort((a, b) => a.split('/').length - b.split('/').length);
   const skills: { name: string; description: string; risky: boolean }[] = [];
   for (const p of mds.slice(0, 12)) {
     const t = await raw(repo.full_name, branch, p);
@@ -79,7 +84,65 @@ README 일부:
 """${readme}"""
 
 JSON 하나만:
-{"ko": "무엇을 하는 스킬인지 25자 안쪽 한 줄", "about": "초보자용 소개 두 문장", "use": ["이럴 때 써요 3개, 각 20자 안쪽"], "need": "쓰려면 필요한 것 한 줄 (예: Claude Code 같은 개발 환경)", "cat": "${cats} 중 하나", "kw": "검색용 한국어 키워드 6~10개를 띄어쓰기로", "sk": [["스킬 이름", "그 스킬이 하는 일 한국어 한 줄"], ...최대 12개], "beginner": 0~1 (개발자가 아니어도 쓸모 있는 정도)}`);
+{"ko": "무엇을 하는 스킬인지 25자 안쪽 한 줄", "about": "초보자용 소개 두 문장", "use": ["이럴 때 써요 3개, 각 20자 안쪽"], "need": "쓰려면 필요한 것 한 줄 (예: Claude Code 같은 개발 환경)", "cat": "${cats} 중 하나", "kw": "검색용 한국어 키워드 6~10개를 띄어쓰기로", "sk": [["스킬 이름", "그 스킬이 하는 일 한국어 한 줄"], ...최대 12개], "beginner": 0~1 (개발자가 아니어도 쓸모 있는 정도), "out": "결과물 종류. 화면(웹페이지·슬라이드·UI), 이미지, 영상, 글, 대화(질문을 주고받으며 진행), 자동화(코드 실행·도구 조작) 중 가장 가까운 하나"}`);
+}
+
+const OUTS = ['화면', '이미지', '영상', '글', '대화', '자동화'];
+const repoId = (n: string) => 'a-' + n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** 한 저장소를 검사·설명해서 저장. force 면 별 개수·초보자 점수와 상관없이 검사만 통과하면 공개 */
+async function save(repo: Repo, given: string[] | undefined, force: boolean) {
+  const sb = admin()!;
+  const { skills, readme, checks } = await inspect(repo, given);
+  const id = repoId(repo.full_name);
+  if (!checks.skillMd) {
+    await sb.from('skills_extra').upsert({ id, r: repo.full_name, st: repo.stargazers_count, status: 'rejected', source: 'github', checks: { ...checks, why: 'SKILL.md 없음' } }, { onConflict: 'r' });
+    return 'rejected';
+  }
+  const d = await describe(repo, skills, readme);
+  if (!d) return 'retry';
+  const beginner = Number(d.beginner) || 0;
+  const out = OUTS.includes(String(d.out)) ? String(d.out) : null;
+  const live = force ? !checks.risky : checks.ok && repo.stargazers_count >= AUTO_LIVE_STARS && beginner >= 0.5;
+  const cat = SKILL_CATS.includes(String(d.cat)) && d.cat !== '전체' ? String(d.cat) : '스킬 모음집';
+  await sb.from('skills_extra').upsert({
+    id, r: repo.full_name, st: repo.stargazers_count, source: 'github',
+    ko: String(d.ko || '').slice(0, 60), about: String(d.about || '').slice(0, 400),
+    use: (Array.isArray(d.use) ? d.use : []).map(String).slice(0, 3), need: String(d.need || '').slice(0, 120),
+    cat, kw: String(d.kw || '').slice(0, 200),
+    sk: (Array.isArray(d.sk) ? d.sk : skills.map((s) => [s.name, s.description])).slice(0, 12).map((x) => [String((x as string[])[0]), String((x as string[])[1] || '')]),
+    status: live ? 'live' : 'pending', checks: { ...checks, beginner, out }, updated_at: new Date().toISOString(),
+  }, { onConflict: 'r' });
+  return live ? 'live' : 'pending';
+}
+
+export type Given = { name: string; meta?: Repo; paths?: string[] };
+
+/** 관리자가 고른 저장소들을 바로 등록. 깃허브 한도에 걸리면 남은 걸 돌려줌 */
+export async function collectRepos(list: Given[], force = true) {
+  const sb = admin();
+  if (!sb) return { error: 'no db' };
+  const seed = new Set(SKILLS.map((s) => s.r.toLowerCase()));
+  const done: { r: string; status: string }[] = [];
+  const left: string[] = [];
+  for (const g of list) {
+    if (seed.has(g.name.toLowerCase())) { done.push({ r: g.name, status: 'seed' }); continue; }
+    let meta = g.meta;
+    if (!meta) {
+      const r = await fetch(`${GH}/repos/${g.name}`, { headers: gh(), cache: 'no-store' });
+      if (r.status === 403 || r.status === 429) { left.push(g.name); continue; }
+      if (!r.ok) { done.push({ r: g.name, status: 'notfound' }); continue; }
+      meta = (await r.json()) as Repo;
+    }
+    let paths = g.paths;
+    if (!paths) {
+      const p = await treePaths(meta);
+      if (!p) { left.push(g.name); continue; }
+      paths = p;
+    }
+    done.push({ r: meta.full_name, status: await save(meta, paths, force) });
+  }
+  return { done, left };
 }
 
 /** 새 저장소를 최대 limit 개 처리. 처리 결과 요약을 돌려줌 */
@@ -92,7 +155,7 @@ export async function collect(limit = 6) {
   const done: { r: string; status: string }[] = [];
   for (const repo of fresh.slice(0, limit)) {
     const { skills, readme, checks } = await inspect(repo);
-    const id = 'a-' + repo.full_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const id = repoId(repo.full_name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     if (!checks.skillMd) {
       await sb.from('skills_extra').upsert({ id, r: repo.full_name, st: repo.stargazers_count, status: 'rejected', source: 'github', checks: { ...checks, why: 'SKILL.md 없음' } });
       done.push({ r: repo.full_name, status: 'rejected' });
