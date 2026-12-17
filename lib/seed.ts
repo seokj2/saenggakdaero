@@ -97,9 +97,12 @@ export const SKILL_CATS = ['전체', '영상·이미지', '디자인', '마케�
 export const AI_NAMES: Record<string, string> = { gpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', higgsfield: 'Higgsfield' };
 
 // 주소에 프롬프트를 담을 수 있는 길이 한도. 넘으면 빈 창을 열고 복사한 걸 붙여넣게 함
-export const URL_MAX = 7000;
-export const fitsUrl = (p: string) => encodeURIComponent(p).length <= URL_MAX;
-export const claudeUrl = (p: string) => (fitsUrl(p) ? 'https://claude.ai/new?q=' + encodeURIComponent(p) : 'https://claude.ai/new');
+// claude.ai는 인코딩 63k까지 받고 79k부터 414 (2026-12 실측)
+export const CLAUDE_MAX = 60000;
+export const GPT_MAX = 7000;
+export const fitsUrl = (p: string, max = GPT_MAX) => encodeURIComponent(p).length <= max;
+export const fitsClaude = (p: string) => fitsUrl(p, CLAUDE_MAX);
+export const claudeUrl = (p: string) => (fitsClaude(p) ? 'https://claude.ai/new?q=' + encodeURIComponent(p) : 'https://claude.ai/new');
 export const gptUrl = (p: string) => (fitsUrl(p) ? 'https://chatgpt.com/?q=' + encodeURIComponent(p) : 'https://chatgpt.com/');
 
 export const tryPrompt = (r: Skill, t: string) => `GitHub에 있는 "${r.r}" 스킬을 이 대화에서 바로 써보고 싶어. 설치는 하지 말고, https://github.com/${r.r} 에서 SKILL.md 파일을 찾아 읽은 다음 그 지침대로 아래 일을 해줘.
