@@ -4,7 +4,7 @@ import { admin } from './sbadmin';
 
 type Deep = Record<string, unknown>;
 export type Round = { n: number; prompt: string; talk: { who: 'ai' | 'user'; text: string }[]; score: number; problems: string[]; good: string[]; at: string };
-export type Verify = { rounds: Round[]; best?: number; status: 'running' | 'done' | 'failed'; error?: string; step?: { stage: 'talk' | 'judge'; prompt: string; talk: Round['talk'] } };
+export type Verify = { env?: 'chat' | 'code'; rounds: Round[]; best?: number; status: 'running' | 'done' | 'failed'; error?: string; step?: { stage: 'talk' | 'judge'; prompt: string; talk: Round['talk'] } };
 
 const PASS = 85;
 const MAX_ROUNDS = 4;
@@ -29,7 +29,23 @@ const RULES = `딸깍은 인스타 릴스에서 본 AI 활용법을 일반인이
 - 모르는 버튼 이름·메뉴 위치를 지어내지 말고, 확실하지 않으면 웹 검색으로 확인하게.
 - 답은 한국어 존댓말, 짧고 쉽게.`;
 
-const WRITE = (deep: Deep, prev?: Round) => `${RULES}
+const RULES_CODE = `딸깍은 인스타 릴스에서 본 AI 활용법을 바로 따라 하게 해주는 서비스야.
+목표: Claude Code 유료 구독자가 자기 컴퓨터의 Claude Code에 이 프롬프트 하나만 붙여넣으면, Claude Code가 필요한 프로그램 설치·연결·실행까지 직접 해서 릴스에 나온 걸 끝까지 해내게 만드는 것.
+사용자 환경 가정: Claude Code 설치·로그인 완료(유료 구독). 운영체제는 모름(Windows가 가장 많고 Mac, Linux 순). 개발 지식은 거의 없음. Claude Code는 터미널 명령 실행, 파일 읽기·쓰기, 웹 문서 읽기가 됨.
+프롬프트가 지켜야 할 것:
+- 맨 앞에 목표를 한 문장으로.
+- 설치·설정·연결은 Claude Code가 직접 명령을 실행해서 하게. 사용자에게 명령어를 치라고 시키지 말 것.
+- 버전·설치 파일 이름·명령어를 지어내지 말고, 먼저 공식 저장소의 README·문서·최신 릴리스와 --help 출력을 직접 확인한 뒤 그대로 따르게.
+- 운영체제를 직접 확인하고 그에 맞는 방법으로. 관리자 권한이 필요 없는 방법(포터블, 사용자 폴더 설치)을 먼저.
+- 내려받은 파일은 공식 체크섬이 있으면 확인하게.
+- 설치 후 버전 확인·자가 진단 명령으로 정말 됐는지 확인하고 결과를 한 줄로 알려주게.
+- 사람이 꼭 해야 하는 것(앱 창에서 버튼 누르기, 권한 허용 창, 로그인)은 한 번에 하나씩 짧게 안내하고 기다리게.
+- 사용자에게 물어볼 건 처음에 한 번에 (최대 3개).
+- 남의 로고·사진·코드 무단 사용, 남을 속이는 용도(로그인 화면 복제 등)는 하지 않게.
+- 릴스가 과장한 부분은 해당 단계에서 솔직히 짚게.
+- 답은 한국어 존댓말, 짧게. 진행 중에는 지금 무엇을 하는지 한 줄씩만.`;
+
+const WRITE = (deep: Deep, prev?: Round, env: 'chat' | 'code' = 'chat') => `${env === 'code' ? RULES_CODE : RULES}
 
 릴스 분석(JSON):
 ${JSON.stringify(deep, null, 1).slice(0, 12000)}
@@ -52,7 +68,7 @@ ${talk.map((t) => (t.who === 'ai' ? 'Claude: ' : '나: ') + t.text).join('\n\n')
 
 Claude의 마지막 말에 사용자로서 짧게 답해. 사진이나 파일을 올려야 하면 실제로 올린 것처럼 "[첨부한 사진: 무엇이 보이는지 구체적으로]" 형식으로 써. 정보를 물으면 그럴듯하게 답하고, 사람이 할 단계를 시키면 "다 했어요" 하고 그 화면에서 본 걸 한 줄로 말해. 막히면 막혔다고 말해. 답만 써.`;
 
-const JUDGE = (deep: Deep, prompt: string, talk: Round['talk']) => `${RULES}
+const JUDGE = (deep: Deep, prompt: string, talk: Round['talk'], env: 'chat' | 'code' = 'chat') => `${env === 'code' ? RULES_CODE : RULES}
 
 릴스 분석(JSON):
 ${JSON.stringify(deep, null, 1).slice(0, 8000)}
@@ -62,7 +78,7 @@ ${JSON.stringify(deep, null, 1).slice(0, 8000)}
 ${prompt}
 </prompt>
 
-이 프롬프트를 claude.ai에 붙여넣고 초보 사용자가 따라 한 대화:
+이 프롬프트로 초보 사용자가 따라 한 대화${env === 'code' ? ' (Claude Code 환경을 흉내 낸 시뮬레이션이라 명령 실행 결과는 가상임)' : ''}:
 ${talk.map((t) => (t.who === 'ai' ? '[Claude]\n' : '[사용자]\n') + t.text).join('\n\n').slice(0, 20000)}
 
 참고: 이건 시뮬레이션이라 사용자의 "[첨부한 사진: ...]"은 실제로 첨부된 사진으로 보고, 첨부 자체가 안 된 것처럼 판단하지 마.
@@ -89,7 +105,7 @@ export async function verifyRound(reelId: string) {
   if (!v.step) {
     if (prev && (prev.score >= PASS || v.rounds.length >= MAX_ROUNDS)) { v.status = 'done'; await save(); return { ok: true, done: true, verify: v }; }
     const base = prev && v.best !== undefined ? v.rounds[v.best] : prev;
-    const w = await claude(WRITE(deep, base), { max: 16000 });
+    const w = await claude(WRITE(deep, base, v.env), { max: 16000 });
     const prompt = w.ok ? (w.text.match(/<prompt>([\s\S]*?)<\/prompt>/)?.[1] || '').trim() : '';
     if (!prompt) return fail(w.ok ? '프롬프트 형식 오류' : String(w.error));
     v.status = 'running'; v.error = undefined;
@@ -116,7 +132,7 @@ export async function verifyRound(reelId: string) {
     return { ok: true, done: false, stage: 'talk', verify: v };
   }
 
-  const j = await claude(JUDGE(deep, s.prompt, s.talk), { max: 12000 });
+  const j = await claude(JUDGE(deep, s.prompt, s.talk, v.env), { max: 12000 });
   const g = j.ok ? parse(j.text) : null;
   if (!g) return fail(j.ok ? '평가 형식 오류' : String(j.error));
   const round: Round = {
@@ -153,10 +169,11 @@ async function claudeChat(messages: { role: 'user' | 'assistant'; content: strin
   return r.ok ? (j?.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('') : null;
 }
 
-export async function resetVerify(reelId: string) {
+export async function resetVerify(reelId: string, env?: 'chat' | 'code') {
   const sb = admin()!;
   const { data } = await sb.from('ig_reels').select('result').eq('reel_id', reelId).maybeSingle();
   const r = { ...((data?.result as Record<string, unknown>) || {}) };
   delete r.verify;
+  if (env) r.verify = { env, rounds: [], status: 'running' };
   await sb.from('ig_reels').update({ result: r }).eq('reel_id', reelId);
 }

@@ -18,8 +18,8 @@ export async function GET() {
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ ok: false }, { status: 403 });
-  const { id, reset } = (await req.json().catch(() => ({}))) as { id?: string; reset?: boolean };
+  const { id, reset, env } = (await req.json().catch(() => ({}))) as { id?: string; reset?: boolean; env?: 'chat' | 'code' };
   if (!id) return NextResponse.json({ ok: false }, { status: 400 });
-  if (reset) { await resetVerify(id); return NextResponse.json({ ok: true }); }
+  if (reset) { await resetVerify(id, env === 'code' || env === 'chat' ? env : undefined); return NextResponse.json({ ok: true }); }
   return NextResponse.json(await verifyRound(id));
 }

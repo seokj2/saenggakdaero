@@ -5,7 +5,7 @@ import { claudeUrl } from '@/lib/seed';
 
 type Round = { n: number; prompt: string; talk: { who: 'ai' | 'user'; text: string }[]; score: number; problems: string[]; good: string[] };
 type Step = { stage: 'talk' | 'judge'; prompt: string; talk: Round['talk'] };
-type Verify = { rounds: Round[]; best?: number; status: string; error?: string; step?: Step };
+type Verify = { env?: 'chat' | 'code'; rounds: Round[]; best?: number; status: string; error?: string; step?: Step };
 type Deep = { kind?: string; goal?: string; result?: string; tools?: { name: string; paid?: string }[]; gaps?: string[]; creator?: string };
 type Row = { id: string; at: string; sent: number; summary: string; deep: Deep | null; verify: Verify | null };
 
@@ -59,18 +59,19 @@ function Item({ r: r0 }: { r: Row }) {
     }
     setBusy(false);
   };
-  const reset = async () => { setBusy(true); await post({ id: r.id, reset: true }); setR((o) => ({ ...o, verify: null })); setBusy(false); };
+  const reset = async (env: 'chat' | 'code') => { setBusy(true); await post({ id: r.id, reset: true, env }); setR((o) => ({ ...o, verify: { env, rounds: [], status: 'running' } })); setBusy(false); };
   const done = v?.status === 'done';
   return (
     <li>
-      <div className="meta"><span>{r.at.slice(5, 16).replace('T', ' ')}</span><span>{r.deep?.kind?.split('(')[0] || '분석 없음'}</span>{r.sent > 1 && <span>{r.sent}번 받음</span>}{r.deep?.creator && <span>{r.deep.creator}</span>}</div>
+      <div className="meta"><span>{r.at.slice(5, 16).replace('T', ' ')}</span>{v?.env === 'code' && <span>Claude Code용</span>}<span>{r.deep?.kind?.split('(')[0] || '분석 없음'}</span>{r.sent > 1 && <span>{r.sent}번 받음</span>}{r.deep?.creator && <span>{r.deep.creator}</span>}</div>
       <p className={'dmres ' + (!best ? '' : best.score >= PASS ? 'ok' : 'bad')}>{best ? `최고 ${best.score}점 · ${v!.rounds.map((x) => x.score).join(' → ')}${done ? '' : ''}` : '아직 안 돌림'}</p>
       <p className="vfsum">{r.summary}</p>
       <div className="vfbar">
         {r.deep && !done && <button onClick={() => step(false)} disabled={busy}>{busy ? nowDoing(v) + ' 중' : '다음 단계: ' + nowDoing(v)}</button>}
         {r.deep && !done && <button onClick={() => step(true)} disabled={busy}>끝까지</button>}
         {v && <button onClick={() => setOpen(!open)} aria-expanded={open}>{open ? '접기' : '과정 보기'}</button>}
-        {v && <button onClick={reset} disabled={busy}>처음부터</button>}
+        {!v?.rounds.length && !v?.step && <span className="vfenv">쓰는 곳 <button aria-pressed={v?.env !== 'code'} onClick={() => reset('chat')} disabled={busy}>Claude 채팅</button><button aria-pressed={v?.env === 'code'} onClick={() => reset('code')} disabled={busy}>Claude Code</button></span>}
+        {!!v?.rounds.length && <button onClick={() => reset(v.env || 'chat')} disabled={busy}>처음부터</button>}
         {msg && <span className="sub">{msg}</span>}
       </div>
       {open && (
