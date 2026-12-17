@@ -62,7 +62,7 @@ function Card({ row, reload, open }: { row: Row; reload: () => void; open?: bool
           {row.source === 'github' && (
             <div className="chips">
               <span className={c.license ? '' : 'no'}>라이선스 {c.license || '없음'}</span>
-              <span className={(c.pushedDays ?? 999) <= 180 ? '' : 'no'}>{c.pushedDays}일 전 수정</span>
+              <span className={(c.pushedDays ?? 999) <= 180 ? '' : 'no'}>{c.pushedDays ? `${c.pushedDays}일 전 수정` : '오늘 수정'}</span>
               <span className={(c.beginner ?? 0) >= 0.5 ? '' : 'no'}>초보자 {Math.round((c.beginner ?? 0) * 10) / 10}</span>
               {c.risky && <span className="no">위험한 명령 있음</span>}
             </div>
