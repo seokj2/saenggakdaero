@@ -32,7 +32,6 @@ function RoundView({ x, best, open }: { x: Round; best: boolean; open: boolean }
       <pre className="vfp">{x.prompt}</pre>
       <div className="vfbar">
         <button onClick={() => navigator.clipboard?.writeText(x.prompt)}>복사</button>
-        <a className="btn" href={claudeUrl(x.prompt)} target="_blank" rel="noopener">Claude에서 열기</a>
       </div>
       <h4>돌려본 대화</h4>
       <Talk talk={x.talk} />
@@ -88,6 +87,7 @@ function Item({ r: r0 }: { r: Row }) {
             <div className="vfr now">
               <p><b>{(v?.rounds.length || 0) + 1}번째</b> <span className="sub">{busy ? '지금 ' + nowDoing(v) + ' 중' : '다음: ' + nowDoing(v)}</span></p>
               {v?.step && <><h4>프롬프트 <span className="sub">{v.step.prompt.length.toLocaleString()}자</span></h4><pre className="vfp">{v.step.prompt}</pre>
+              <div className="vfbar"><button onClick={() => navigator.clipboard?.writeText(v.step!.prompt)}>복사</button>{v.env !== 'code' && <a className="btn" href={claudeUrl(v.step.prompt)} target="_blank" rel="noopener">Claude에서 열기</a>}</div>
               {v.step.talk.length > 0 && <><h4>돌려본 대화</h4><Talk talk={v.step.talk} /></>}</>}
             </div>
           )}
