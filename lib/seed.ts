@@ -96,8 +96,11 @@ export const CATS = ['전체', '사진', '영상', '자동화', '스킬 소개']
 export const SKILL_CATS = ['전체', '영상·이미지', '디자인', '마케팅·SNS', '글쓰기·문서', '공부·연구', '일·창업·취업', '개발', '스킬 모음집'];
 export const AI_NAMES: Record<string, string> = { gpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', higgsfield: 'Higgsfield' };
 
-export const claudeUrl = (p: string) => 'https://claude.ai/new?q=' + encodeURIComponent(p);
-export const gptUrl = (p: string) => 'https://chatgpt.com/?q=' + encodeURIComponent(p);
+// 주소에 프롬프트를 담을 수 있는 길이 한도. 넘으면 빈 창을 열고 복사한 걸 붙여넣게 함
+export const URL_MAX = 7000;
+export const fitsUrl = (p: string) => encodeURIComponent(p).length <= URL_MAX;
+export const claudeUrl = (p: string) => (fitsUrl(p) ? 'https://claude.ai/new?q=' + encodeURIComponent(p) : 'https://claude.ai/new');
+export const gptUrl = (p: string) => (fitsUrl(p) ? 'https://chatgpt.com/?q=' + encodeURIComponent(p) : 'https://chatgpt.com/');
 
 export const tryPrompt = (r: Skill, t: string) => `GitHub에 있는 "${r.r}" 스킬을 이 대화에서 바로 써보고 싶어. 설치는 하지 말고, https://github.com/${r.r} 에서 SKILL.md 파일을 찾아 읽은 다음 그 지침대로 아래 일을 해줘.
 
@@ -106,7 +109,7 @@ export const tryPrompt = (r: Skill, t: string) => `GitHub에 있는 "${r.r}" 스
 SKILL.md를 못 읽으면 그렇다고 먼저 말하고, 저장소 설명을 보고 최대한 비슷하게 해줘. 애매한 건 시작 전에 한 번만 물어봐.`;
 
 /** SKILL.md 원문을 직접 넣은 써보기 프롬프트 (서버가 깃허브에서 가져온 경우) */
-export const tryPromptWith = (r: Skill, skill: string, t: string, files: { name: string; text: string }[]) => `아래는 GitHub "${r.r}"의 "${skill}" 스킬 지침(SKILL.md)이야. 설치하지 말고, 이 대화에서 이 지침대로 아래 일을 해줘.
+export const tryPromptWith = (r: Skill, skill: string, t: string, files: { name: string; text: string }[]) => `아래는 GitHub "${r.r}"의 "${skill}" 스킬 지침(SKILL.md)이야. 설치하지 말고, 이 대화에서 이 지침대로 아래 일을 해줘. 지침은 영어여도 답은 한국어로 해줘.
 
 할 일: ${t}
 

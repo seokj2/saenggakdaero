@@ -1,7 +1,7 @@
 // 깃허브 저장소에서 스킬의 SKILL.md 원문을 가져옴 (설치 없이 써보기용). 하루 캐시.
 const GH = 'https://api.github.com';
 const RAW = 'https://raw.githubusercontent.com';
-const MAX = 6000; // 프롬프트에 넣을 최대 글자 (링크로 여는 AI 주소 길이 한도 때문)
+const MAX = 30000; // 프롬프트에 넣을 최대 글자. 길면 링크 대신 복사해서 붙여넣게 함
 
 const headers = (): Record<string, string> => {
   const h: Record<string, string> = { accept: 'application/vnd.github+json', 'user-agent': 'ttalkkak' };
