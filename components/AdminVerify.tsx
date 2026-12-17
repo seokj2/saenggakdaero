@@ -5,7 +5,7 @@ import { claudeUrl } from '@/lib/seed';
 
 type Round = { n: number; prompt: string; talk: { who: 'ai' | 'user'; text: string }[]; score: number; problems: string[]; good: string[] };
 type Step = { stage: 'talk' | 'judge'; prompt: string; talk: Round['talk'] };
-type Verify = { env?: 'chat' | 'code'; facts?: string; rounds: Round[]; best?: number; status: string; error?: string; step?: Step };
+type Verify = { env?: 'chat' | 'code'; facts?: string; human?: { score: number; note: string }; rounds: Round[]; best?: number; status: string; error?: string; step?: Step };
 type Deep = { kind?: string; goal?: string; result?: string; tools?: { name: string; paid?: string }[]; gaps?: string[]; creator?: string };
 type Row = { id: string; at: string; sent: number; summary: string; deep: Deep | null; verify: Verify | null };
 
@@ -81,7 +81,7 @@ function Item({ r: r0 }: { r: Row }) {
   const done = v?.status === 'done';
   return (
     <li>
-      <div className="meta"><span>{r.at.slice(5, 16).replace('T', ' ')}</span>{v?.env === 'code' && <span>Claude Code용</span>}<span>{r.deep?.kind?.split('(')[0] || '분석 없음'}</span>{r.sent > 1 && <span>{r.sent}번 받음</span>}{r.deep?.creator && <span>{r.deep.creator}</span>}</div>
+      <div className="meta"><span>{r.at.slice(5, 16).replace('T', ' ')}</span>{v?.env === 'code' && <span>Claude Code용</span>}{v?.human && <span>직접 테스트 {v.human.score}점</span>}<span>{r.deep?.kind?.split('(')[0] || '분석 없음'}</span>{r.sent > 1 && <span>{r.sent}번 받음</span>}{r.deep?.creator && <span>{r.deep.creator}</span>}</div>
       <p className={'dmres ' + (!best ? '' : best.score >= PASS ? 'ok' : 'bad')}>{best ? `최고 ${best.score}점 · ${v!.rounds.map((x) => x.score).join(' → ')}${done ? '' : ''}` : '아직 안 돌림'}</p>
       <p className="vfsum">{r.summary}</p>
       <div className="vfbar">

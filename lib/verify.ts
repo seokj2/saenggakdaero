@@ -4,7 +4,7 @@ import { admin } from './sbadmin';
 
 type Deep = Record<string, unknown>;
 export type Round = { n: number; prompt: string; talk: { who: 'ai' | 'user'; text: string }[]; score: number; problems: string[]; good: string[]; at: string };
-export type Verify = { env?: 'chat' | 'code'; facts?: string; rounds: Round[]; best?: number; status: 'running' | 'done' | 'failed'; error?: string; step?: { stage: 'talk' | 'judge'; prompt: string; talk: Round['talk'] } };
+export type Verify = { env?: 'chat' | 'code'; facts?: string; human?: { score: number; note: string; at: string; tested: string }; rounds: Round[]; best?: number; status: 'running' | 'done' | 'failed'; error?: string; step?: { stage: 'talk' | 'judge'; prompt: string; talk: Round['talk'] } };
 
 const PASS = 85;
 const MAX_ROUNDS = 4;
@@ -228,6 +228,17 @@ export async function setPrompt(reelId: string, prompt: string) {
   const v = (r.verify as Verify) || { rounds: [], status: 'running' };
   v.step = { stage: 'talk', prompt, talk: [] };
   v.status = 'running'; v.error = undefined;
+  r.verify = v;
+  await sb.from('ig_reels').update({ result: r }).eq('reel_id', reelId);
+}
+
+/** 사람이 직접 돌려보고 매긴 점수 (평가 AI 기준 맞추기용) */
+export async function setHuman(reelId: string, score: number, note: string) {
+  const sb = admin()!;
+  const { data } = await sb.from('ig_reels').select('result').eq('reel_id', reelId).maybeSingle();
+  const r = { ...((data?.result as Record<string, unknown>) || {}) };
+  const v = (r.verify as Verify) || { rounds: [], status: 'running' };
+  v.human = { score, note, at: new Date().toISOString(), tested: (v.step?.prompt || '').slice(0, 80) };
   r.verify = v;
   await sb.from('ig_reels').update({ result: r }).eq('reel_id', reelId);
 }
