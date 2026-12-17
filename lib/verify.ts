@@ -4,7 +4,7 @@ import { admin } from './sbadmin';
 
 type Deep = Record<string, unknown>;
 export type Round = { n: number; prompt: string; talk: { who: 'ai' | 'user'; text: string }[]; score: number; problems: string[]; good: string[]; at: string };
-export type Verify = { env?: 'chat' | 'code'; rounds: Round[]; best?: number; status: 'running' | 'done' | 'failed'; error?: string; step?: { stage: 'talk' | 'judge'; prompt: string; talk: Round['talk'] } };
+export type Verify = { env?: 'chat' | 'code'; facts?: string; rounds: Round[]; best?: number; status: 'running' | 'done' | 'failed'; error?: string; step?: { stage: 'talk' | 'judge'; prompt: string; talk: Round['talk'] } };
 
 const PASS = 85;
 const MAX_ROUNDS = 4;
@@ -43,12 +43,33 @@ const RULES_CODE = `딸깍은 인스타 릴스에서 본 AI 활용법을 바로 
 - 사용자에게 물어볼 건 처음에 한 번에 (최대 3개).
 - 남의 로고·사진·코드 무단 사용, 남을 속이는 용도(로그인 화면 복제 등)는 하지 않게.
 - 릴스가 과장한 부분은 해당 단계에서 솔직히 짚게.
+- 릴스 속 도구가 그 일을 해주는 기능(명령, 앱 화면)을 갖고 있으면 그 기능을 그대로 쓰게. Claude Code가 같은 일을 직접 다시 구현하게 하지 말 것. 도구를 못 쓰게 되면 멈추고 이유를 말하게(엉뚱한 대안으로 새지 말 것).
+- 수십 분 걸릴 수 있는 작업은 Claude Code가 한 명령을 붙잡고 기다리지 않게: 도구의 앱 화면으로 넘기거나(버튼 하나만 누르게 안내), 백그라운드로 돌리고 진행 상황을 확인하는 방식으로.
+- 도구가 알아서 정하는 것(화면 크기 등)은 사용자에게 묻지 말 것.
+- "확인된 사실"에 있는 공식 주소·파일 이름·명령은 프롬프트에 그대로 넣어서 Claude Code가 헤매지 않게. 다만 버전이 바뀔 수 있으니 실행 전에 --help·최신 릴리스로 한 번 더 확인하게.
 - 답은 한국어 존댓말, 짧게. 진행 중에는 지금 무엇을 하는지 한 줄씩만.`;
 
-const WRITE = (deep: Deep, prev?: Round, env: 'chat' | 'code' = 'chat') => `${env === 'code' ? RULES_CODE : RULES}
+const RESEARCH = (deep: Deep, env: 'chat' | 'code') => `인스타 릴스를 따라 하게 해주는 프롬프트를 쓰기 전에, 릴스 속 도구와 방법에 대한 사실을 웹 검색으로 확인해. 공식 사이트·공식 저장소·공식 문서를 우선으로 보고, 비슷한 이름의 가짜·포크를 구분해.
+사용 환경: ${env === 'code' ? 'Claude Code (유료 구독, 터미널 명령 실행 가능)' : 'claude.ai 채팅 (무료 플랜)'}
+릴스 분석(JSON):
+${JSON.stringify(deep, null, 1).slice(0, 8000)}
+
+다음을 한국어로 짧은 목록으로 정리해. 확인 못 한 건 "확인 못 함"이라고 써. 각 항목 끝에 근거 주소를 붙여.
+1. 공식 출처 (정확한 저장소·사이트 주소, 만든 곳, 진짜 스타 수 등 릴스 주장과 비교)
+2. 비용 (무료/유료, 필요한 구독·API)
+3. 설치 방법 (운영체제별 공식 파일 이름이나 명령, 관리자 권한 필요 여부)
+4. 연결·설정 방법 (예: Claude Code와 연결하는 공식 명령, 로그인)
+5. 실제로 그 일을 해주는 기능 (명령어 예시나 앱 화면에서 누르는 곳)
+6. 걸리는 시간, 한계, 알려진 문제, 정책상 제한
+7. 릴스가 과장했거나 빠뜨린 점`;
+
+const WRITE = (deep: Deep, prev?: Round, env: 'chat' | 'code' = 'chat', facts?: string) => `${env === 'code' ? RULES_CODE : RULES}
 
 릴스 분석(JSON):
 ${JSON.stringify(deep, null, 1).slice(0, 12000)}
+${facts ? `
+확인된 사실 (웹 검색으로 확인함, 이걸 릴스 분석보다 우선):
+${facts.slice(0, 8000)}` : ''}
 ${prev ? `
 이전 프롬프트:
 <prompt>
@@ -104,8 +125,15 @@ export async function verifyRound(reelId: string) {
 
   if (!v.step) {
     if (prev && (prev.score >= PASS || v.rounds.length >= MAX_ROUNDS)) { v.status = 'done'; await save(); return { ok: true, done: true, verify: v }; }
+    if (!v.facts) {
+      const f = await claude(RESEARCH(deep, v.env || 'chat'), { max: 16000, search: 8 });
+      if (!f.ok || !f.text.trim()) return fail('사실 확인 실패: ' + (f.ok ? '빈 답' : f.error));
+      v.facts = f.text.trim();
+      await save();
+      return { ok: true, done: false, stage: 'research', verify: v };
+    }
     const base = prev && v.best !== undefined ? v.rounds[v.best] : prev;
-    const w = await claude(WRITE(deep, base, v.env), { max: 16000 });
+    const w = await claude(WRITE(deep, base, v.env, v.facts), { max: 16000 });
     const prompt = w.ok ? (w.text.match(/<prompt>([\s\S]*?)<\/prompt>/)?.[1] || '').trim() : '';
     if (!prompt) return fail(w.ok ? '프롬프트 형식 오류' : String(w.error));
     v.status = 'running'; v.error = undefined;

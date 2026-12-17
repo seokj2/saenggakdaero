@@ -5,7 +5,7 @@ import { claudeUrl } from '@/lib/seed';
 
 type Round = { n: number; prompt: string; talk: { who: 'ai' | 'user'; text: string }[]; score: number; problems: string[]; good: string[] };
 type Step = { stage: 'talk' | 'judge'; prompt: string; talk: Round['talk'] };
-type Verify = { env?: 'chat' | 'code'; rounds: Round[]; best?: number; status: string; error?: string; step?: Step };
+type Verify = { env?: 'chat' | 'code'; facts?: string; rounds: Round[]; best?: number; status: string; error?: string; step?: Step };
 type Deep = { kind?: string; goal?: string; result?: string; tools?: { name: string; paid?: string }[]; gaps?: string[]; creator?: string };
 type Row = { id: string; at: string; sent: number; summary: string; deep: Deep | null; verify: Verify | null };
 
@@ -14,7 +14,8 @@ const post = (b: object) => fetch('/api/admin/verify', { method: 'POST', headers
 
 /** 지금 하고 있는 일 */
 const nowDoing = (v: Verify | null) => {
-  if (!v || !v.step) return '프롬프트 쓰기';
+  if (!v || (!v.facts && !v.step)) return '사실 확인';
+  if (!v.step) return '프롬프트 쓰기';
   if (v.step.stage === 'judge') return '평가하기';
   return `대화 ${v.step.talk.filter((m) => m.who === 'ai').length + 1}턴째`;
 };
@@ -80,6 +81,7 @@ function Item({ r: r0 }: { r: Row }) {
             <div><b>릴스가 하려는 것</b><p>{r.deep?.goal}</p></div>
             <div><b>필요한 도구</b><p>{(r.deep?.tools || []).map((t) => `${t.name}${t.paid && t.paid !== '모름' ? ` (${t.paid})` : ''}`).join(', ') || '없음'}</p></div>
           </div>
+          {v?.facts && <details className="vfr"><summary><b>확인된 사실</b> <span className="sub">웹 검색</span></summary><p className="vfp">{v.facts}</p></details>}
           {(v?.rounds || []).map((x) => <RoundView key={x.n} x={x} best={x === best} open={false} />)}
           {(v?.step || busy) && !done && (
             <div className="vfr now">

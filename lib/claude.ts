@@ -1,7 +1,7 @@
 // Claude API (프롬프트 자동 검증용). 키는 Vercel 환경 변수 ANTHROPIC_API_KEY
 export const CLAUDE_MODEL = 'claude-opus-5-5';
 
-export async function claude(prompt: string, opts: { model?: string; max?: number; system?: string } = {}) {
+export async function claude(prompt: string, opts: { model?: string; max?: number; system?: string; search?: number } = {}) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return { ok: false as const, error: 'no key' };
   const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -10,6 +10,7 @@ export async function claude(prompt: string, opts: { model?: string; max?: numbe
     body: JSON.stringify({
       model: opts.model || CLAUDE_MODEL, max_tokens: opts.max || 4000,
       ...(opts.system ? { system: opts.system } : {}),
+      ...(opts.search ? { tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: opts.search }] } : {}),
       messages: [{ role: 'user', content: prompt }],
     }),
     cache: 'no-store',
