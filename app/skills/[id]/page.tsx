@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import Thumb from '@/components/Thumb';
 import Copy from '@/components/Copy';
 import TrySkill from '@/components/TrySkill';
+import AdminSkillLink from '@/components/AdminSkillLink';
 import { allRecipes, counts, profileNames, starData } from '@/lib/db';
 import { fmtStars, installCmd } from '@/lib/seed';
 import { allSkills } from '@/lib/skills';
@@ -22,6 +23,7 @@ export default async function SkillPage({ params }: { params: Promise<{ id: stri
       <div className="col"><section className="mod dt"><div className="b">
         <div className="crumb"><Link href="/">홈</Link> › <Link href="/skills">스킬 순위</Link> › {r.r}</div>
         <h1>{r.r}</h1>
+        <AdminSkillLink repo={r.r} />
         <p style={{ margin: 0, fontSize: 15 }}>{r.ko}</p>
         {r.about && <p style={{ margin: '12px 0 0' }}>{r.about}</p>}
         {r.use && <div className="uses" style={{ marginTop: 12 }}>{r.use.map((u) => <span key={u}>{u}</span>)}</div>}

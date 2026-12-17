@@ -1,0 +1,114 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { SKILL_CATS } from '@/lib/seed';
+
+type Row = {
+  id: string; r: string; ko: string; about?: string; use?: string[]; need?: string; cat: string; kw: string; st: number;
+  sk: [string, string][]; status: 'live' | 'pending' | 'rejected'; source?: string;
+  checks?: { license?: string | null; pushedDays?: number; beginner?: number; risky?: boolean; skillMd?: number; ok?: boolean };
+};
+
+const CATS = SKILL_CATS.filter((c) => c !== '전체');
+
+function Editor({ row, onDone }: { row: Row; onDone: () => void }) {
+  const [v, setV] = useState(row);
+  const [busy, setBusy] = useState(false);
+  const save = async (status: Row['status']) => {
+    setBusy(true);
+    await fetch('/api/admin/skills', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ row: v, status }) });
+    setBusy(false);
+    onDone();
+  };
+  const use = [...(v.use || []), '', '', ''].slice(0, 3);
+  return (
+    <div className="ske">
+      <label>한 줄 설명<input value={v.ko} maxLength={60} onChange={(e) => setV({ ...v, ko: e.target.value })} /></label>
+      <label>소개<textarea rows={3} value={v.about || ''} maxLength={400} onChange={(e) => setV({ ...v, about: e.target.value })} /></label>
+      <div className="ske3">
+        {use.map((u, i) => (
+          <label key={i}>쓰임새 {i + 1}<input value={u} maxLength={30} onChange={(e) => { const n = [...use]; n[i] = e.target.value; setV({ ...v, use: n }); }} /></label>
+        ))}
+      </div>
+      <div className="ske2">
+        <label>분류<select value={v.cat} onChange={(e) => setV({ ...v, cat: e.target.value })}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></label>
+        <label>필요한 것<input value={v.need || ''} maxLength={120} onChange={(e) => setV({ ...v, need: e.target.value })} /></label>
+      </div>
+      <label>검색 키워드<input value={v.kw} maxLength={200} onChange={(e) => setV({ ...v, kw: e.target.value })} /></label>
+      <div className="acts">
+        <button className="btn" disabled={busy} onClick={() => save('live')}>저장하고 공개</button>
+        <button disabled={busy} onClick={onDone}>취소</button>
+      </div>
+    </div>
+  );
+}
+
+function Card({ row, reload, open }: { row: Row; reload: () => void; open?: boolean }) {
+  const [edit, setEdit] = useState(!!open);
+  const set = async (status: Row['status']) => {
+    await fetch('/api/admin/skills', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ row, status }) });
+    reload();
+  };
+  const c = row.checks || {};
+  return (
+    <li>
+      <div className="skh">
+        <a href={'https://github.com/' + row.r} target="_blank" rel="noopener" className="mono">{row.r}</a>
+        <span className="sub">별 {row.st.toLocaleString()}</span>
+      </div>
+      {edit ? <Editor row={row} onDone={() => { setEdit(false); reload(); }} /> : (
+        <>
+          <p className="ko">{row.ko || '-'}</p>
+          {row.about && <p className="ab">{row.about}</p>}
+          {row.source === 'github' && (
+            <div className="chips">
+              <span className={c.license ? '' : 'no'}>라이선스 {c.license || '없음'}</span>
+              <span className={(c.pushedDays ?? 999) <= 180 ? '' : 'no'}>{c.pushedDays}일 전 수정</span>
+              <span className={(c.beginner ?? 0) >= 0.5 ? '' : 'no'}>초보자 {Math.round((c.beginner ?? 0) * 10) / 10}</span>
+              {c.risky && <span className="no">위험한 명령 있음</span>}
+            </div>
+          )}
+          <div className="acts">
+            {row.status !== 'live' && <button className="btn" onClick={() => set('live')}>공개</button>}
+            <button onClick={() => setEdit(true)}>고치기</button>
+            {row.status === 'live' ? <button onClick={() => set('rejected')}>내리기</button> : <button onClick={() => set('rejected')}>빼기</button>}
+          </div>
+        </>
+      )}
+    </li>
+  );
+}
+
+export default function AdminSkills({ focus }: { focus?: string }) {
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [one, setOne] = useState<Row | null>(null);
+  const [run, setRun] = useState('');
+  const load = () => {
+    fetch('/api/admin/skills').then((r) => r.json()).then((j) => setRows(j.rows || [])).catch(() => setRows([]));
+    if (focus) fetch('/api/admin/skills?r=' + encodeURIComponent(focus)).then((r) => r.json()).then((j) => setOne(j.row || null));
+  };
+  useEffect(load, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const collect = async () => {
+    setRun('수집 중');
+    const j = await fetch('/api/cron/skills').then((r) => r.json()).catch(() => null);
+    setRun(j?.ok ? `새 저장소 ${j.found}개 중 ${j.done?.length || 0}개 처리` : '수집 실패');
+    load();
+  };
+  const pending = (rows || []).filter((r) => r.status === 'pending');
+  const auto = (rows || []).filter((r) => r.status === 'live' && r.source === 'github');
+  const edited = (rows || []).filter((r) => r.status === 'live' && r.source !== 'github');
+  return (
+    <>
+      <div className="skbar"><button onClick={collect} disabled={run === '수집 중'}>지금 수집</button>{run && <span className="sub">{run}</span>}</div>
+      {one && <><h3 className="skt">고치는 중</h3><ul className="sklist2"><Card key={one.r} row={one} reload={() => { setOne(null); load(); }} open /></ul></>}
+      {rows === null ? <p className="empty">불러오는 중</p> : (
+        <>
+          <h3 className="skt">확인 필요 {pending.length}</h3>
+          {pending.length ? <ul className="sklist2">{pending.map((r) => <Card key={r.r} row={r} reload={load} />)}</ul> : <p className="empty">없어요.</p>}
+          <h3 className="skt">자동 공개됨 {auto.length}</h3>
+          {auto.length ? <ul className="sklist2">{auto.map((r) => <Card key={r.r} row={r} reload={load} />)}</ul> : <p className="empty">없어요.</p>}
+          {edited.length > 0 && <><h3 className="skt">직접 고친 스킬 {edited.length}</h3><ul className="sklist2">{edited.map((r) => <Card key={r.r} row={r} reload={load} />)}</ul></>}
+        </>
+      )}
+    </>
+  );
+}

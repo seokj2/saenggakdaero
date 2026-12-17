@@ -747,3 +747,28 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .dmlog .two b{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-bottom:4px}
 .dmlog .two p{margin:0;font-size:14px;line-height:1.6}
 @media (max-width:600px){.dmlog .two{grid-template-columns:minmax(0,1fr)}}
+
+/* 관리자 탭·스킬 */
+.admtabs{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--bd)}
+.admtabs button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 14px;font-size:15px;color:var(--mute);cursor:pointer}
+.admtabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:800}
+.skbar{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.skt{font-size:14px;margin:18px 0 6px}
+.sklist2{list-style:none;margin:0;padding:0}
+.sklist2>li{padding:14px 0;border-bottom:1px solid var(--bd)}
+.sklist2>li:last-child{border-bottom:0}
+.sklist2 .skh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.sklist2 .skh a{font-weight:700;overflow-wrap:anywhere}
+.sklist2 .sub{color:var(--mute);font-size:12px;white-space:nowrap}
+.sklist2 .ko{margin:6px 0 4px;font-weight:700;font-size:14px}
+.sklist2 .ab{margin:0 0 8px;font-size:14px;line-height:1.6}
+.sklist2 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.sklist2 .chips span{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--bar2)}
+.sklist2 .chips span.no{background:var(--hl);color:var(--rk)}
+.ske{display:grid;gap:10px;margin-top:10px}
+.ske label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
+.ske input,.ske textarea,.ske select{font-size:14px;color:var(--ink)}
+.ske3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ske2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}
+@media (max-width:600px){.ske3,.ske2{grid-template-columns:minmax(0,1fr)}}
+.adm-edit{display:inline-block;font-size:12px;margin:-4px 0 8px;color:var(--link)}
