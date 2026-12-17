@@ -5,7 +5,7 @@ import { useMe } from '@/lib/useMe';
 type Row = { id: number; at: string; who: string; kind: 'reel' | 'text' | 'hint' | 'human'; result: string; summary: string; reason: string; err: string };
 
 const KIND = { reel: '릴스', text: '글', hint: '안내', human: '운영자 답장' };
-const when = (s: string) => new Date(s).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const when = (s: string) => { const d = new Date(s); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getMonth() + 1}.${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 
 export default function Admin() {
   const me = useMe();
@@ -27,7 +27,7 @@ export default function Admin() {
         </div>
         <div className="b scroll">
           {rows === null ? <p className="empty">불러오는 중</p> : shown.length ? (
-            <table className="tb adm"><colgroup><col style={{ width: 96 }} /><col style={{ width: '22%' }} /><col /><col /></colgroup>
+            <table className="tb adm"><colgroup><col style={{ width: 104 }} /><col style={{ width: '22%' }} /><col /><col /></colgroup>
               <thead><tr><th>시간</th><th>결과</th><th>릴스 내용</th><th>판단 이유</th></tr></thead><tbody>
               {shown.map((r) => (
                 <tr key={r.id}>
