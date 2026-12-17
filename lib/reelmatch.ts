@@ -13,6 +13,7 @@ export type Match = {
   shows?: string; // 릴스가 실제로 보여주는 결과물
   reason?: string; // 고른 이유
   hook?: string; // 카드에 쓸 한 줄
+  output?: string; // 릴스 결과물 종류 (image/video/text/automation/app/none)
 };
 
 type Cand = { id: string; title: string; category: string; prompt: string; outcome?: string };
@@ -67,27 +68,31 @@ export async function candidates(): Promise<Cand[]> {
 const list = (c: Cand[]) =>
   c.map((r) => `- id=${r.id} | ${r.title} | 결과물: ${r.outcome || (r.prompt || '').replace(/\s+/g, ' ').slice(0, 160)}`).join('\n');
 
-const ASK = (c: Cand[], caption: string, withVideo: boolean) => `너는 AI 프롬프트 공유 사이트 "딸깍"의 매칭 담당이야.
-사용자가 인스타 릴스를 보냈어.${withVideo ? ' 영상이 같이 첨부돼 있어. 영상 화면과 자막·음성을 먼저 보고 판단해.' : ''}
+// 1단계: ㄸㄲ 목록 없이 릴스만 봄 (목록에 끌려가지 않게)
+const SEE = (caption: string, withVideo: boolean) => `인스타 릴스 하나를 분석해.${withVideo ? ' 영상이 첨부돼 있어. 화면과 자막·음성을 보고 판단해.' : ''}
+- 캡션의 홍보 문구("댓글 남기면 DM", 해시태그, 계정 홍보)는 근거로 쓰지 마.
+- "output"은 영상 화면에 AI로 만든 구체적인 결과물이 실제로 보일 때만 그 종류를 적어. 사람이 말로 팁·비교·후기·노하우를 설명하는 영상이면, AI 얘기를 하더라도 "none".
 
-1단계: 이 릴스가 실제로 보여주는 "AI 결과물"이 뭔지 한 줄로 적어. (예: "사진을 3D 피규어로 바꾼 이미지", "말하는 3D 캐릭터 콩트 영상", "Claude로 만든 자동화 화면")
-- 캡션의 홍보 문구("댓글 남기면 DM으로 보내드려요", 해시태그, 계정 홍보)는 판단 근거로 쓰지 마.
-- 사람이 카메라 보고 말만 하는 영상이면, 말하는 내용이 소개하는 결과물이 뭔지로 판단해.
-
-2단계: 아래 ㄸㄲ 목록의 "결과물" 설명과 1단계 답을 비교해서, 같은 종류의 결과물을 만드는 ㄸㄲ을 골라.
-- 제목이 아니라 "결과물" 설명끼리 비교해.
-- 단어가 겹친다고 고르지 마. 결과물의 종류와 만드는 방식이 같아야 해.
-- 확실히 같은 게 없으면 id는 null. 억지로 고르는 것보다 null이 나아.
-
-릴스 캡션:
+캡션:
 """${caption.slice(0, 2000)}"""
+
+JSON 하나만: {"ai": AI 도구나 AI 결과물을 다루는 릴스면 true, "output": "image" | "video" | "text" | "automation" | "app" | "none", "shows": "output이 none이 아니면 화면에 나온 결과물의 모습 한 문장, none이면 빈 문자열", "summary": "릴스 내용 한 줄"}`;
+
+// 2단계: 1단계 설명과 ㄸㄲ 결과물 설명만 비교 (글만)
+const PICK = (c: Cand[], output: string, shows: string) => `AI 프롬프트 사이트 "딸깍"의 매칭이야.
+어떤 릴스가 보여준 결과물: [${output}] ${shows}
+
+아래 ㄸㄲ 중, 이 릴스를 본 사람이 그대로 쓰면 "거의 같은 결과물"이 나오는 것을 골라.
+- 결과물의 종류(이미지/영상/글/자동화/앱)가 다르면 절대 고르지 마.
+- 같은 종류여도 만들어지는 내용이 다르면 고르지 마. (예: 3D 콩트 영상 ≠ 뉴스 미니어처 영상)
+- 애매하면 null. 억지로 고르면 안 돼.
 
 ㄸㄲ 목록:
 ${list(c)}
 
-JSON 하나만 답해: {"ai": AI 결과물이나 AI 도구를 다루는 릴스면 true, "shows": "1단계 답", "id": "고른 id 또는 null", "confidence": 0~1, "reason": "고른(또는 안 고른) 이유 한 줄", "hook": "고른 ㄸㄲ이 있으면, 이 릴스를 본 사람에게 그 ㄸㄲ으로 뭘 만들 수 있는지 25자 안쪽 한국어 한 문장 (예: \"내 사진으로 이런 3D 콩트 영상 만들기\"), 없으면 빈 문자열", "summary": "릴스 내용 한 줄"}`;
+JSON 하나만: {"id": "고른 id 또는 null", "confidence": 0~1, "reason": "이유 한 줄", "hook": "고른 게 있으면 그 ㄸㄲ으로 뭘 만들 수 있는지 25자 안쪽 한 문장 (예: \\"내 사진으로 이런 3D 콩트 영상 만들기\\"), 없으면 빈 문자열"}`;
 
-async function gemini(parts: unknown[]): Promise<Omit<Match, 'via'> | null> {
+async function gemini(parts: unknown[]): Promise<Record<string, unknown> | null> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) { lastError = 'no key'; return null; }
   let r: Response | null = null;
@@ -104,27 +109,35 @@ async function gemini(parts: unknown[]): Promise<Omit<Match, 'via'> | null> {
   const j = await r.json();
   const text: string = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '';
   try {
-    const o = JSON.parse(text);
-    return {
-      shows: String(o.shows || '').slice(0, 200),
-      reason: String(o.reason || '').slice(0, 300),
-      hook: String(o.hook || '').slice(0, 60),
-      ai: !!o.ai,
-      summary: String(o.summary || '').slice(0, 200),
-      id: typeof o.id === 'string' && o.id !== 'null' ? o.id : null,
-      confidence: Math.max(0, Math.min(1, Number(o.confidence) || 0)),
-    };
+    return JSON.parse(text);
   } catch {
+    lastError = 'bad json';
     return null;
   }
 }
 
-/** 영상이 있으면 항상 영상+캡션을 같이 봄. 영상을 못 받을 때만 캡션으로 */
 export async function matchReel(caption: string, videoUrl?: string): Promise<Match | null> {
   const c = await candidates();
   const ids = new Set(c.map((x) => x.id));
-  const clean = (m: Omit<Match, 'via'> | null, via: Match['via']): Match | null =>
-    m ? { ...m, id: m.id && ids.has(m.id) ? m.id : null, via, title: c.find((x) => x.id === m.id)?.title } : null;
+
+  const decide = async (seen: Record<string, unknown> | null, via: Match['via']): Promise<Match | null> => {
+    if (!seen) return null;
+    const output = String(seen.output || 'none');
+    const shows = String(seen.shows || '').slice(0, 200);
+    const base: Match = { ai: !!seen.ai, output, shows, summary: String(seen.summary || '').slice(0, 200), id: null, confidence: 0, via, reason: '', hook: '' };
+    if (!base.ai || output === 'none' || !shows) return { ...base, reason: '결과물이 나오지 않는 릴스' };
+    const p = await gemini([{ text: PICK(c, output, shows) }]);
+    if (!p) return null;
+    const id = typeof p.id === 'string' && ids.has(p.id) ? p.id : null;
+    return {
+      ...base,
+      id,
+      title: c.find((x) => x.id === id)?.title,
+      confidence: Math.max(0, Math.min(1, Number(p.confidence) || 0)),
+      reason: String(p.reason || '').slice(0, 300),
+      hook: String(p.hook || '').slice(0, 60),
+    };
+  };
 
   lastError = '';
   if (videoUrl && /^https:\/\//.test(videoUrl)) {
@@ -143,7 +156,7 @@ export async function matchReel(caption: string, videoUrl?: string): Promise<Mat
           if (uri) part = { file_data: { mime_type: mime, file_uri: uri } };
         }
         if (part) {
-          const m = clean(await gemini([part, { text: ASK(c, caption, true) }]), 'video');
+          const m = await decide(await gemini([part, { text: SEE(caption, true) }]), 'video');
           if (m) return m;
         }
       }
@@ -152,21 +165,22 @@ export async function matchReel(caption: string, videoUrl?: string): Promise<Mat
     }
   }
   if (caption.trim().length < 10) { lastError ||= 'no caption'; return null; }
-  return clean(await gemini([{ text: ASK(c, caption, false) }]), 'caption');
+  return decide(await gemini([{ text: SEE(caption, false) }]), 'caption');
 }
 
 export function replyText(m: Match | null): string {
   if (!m) return '지금은 분석이 잠깐 안 돼요. 조금 뒤에 다시 보내주세요.';
   if (!m.ai) return 'AI로 만든 릴스를 보내주시면 딸깍에서 비슷한 ㄸㄲ을 찾아드려요.';
+  if (m.output === 'none') return '설명 위주 릴스라 따라 할 결과물을 못 찾았어요. AI로 만든 결과물이 나오는 릴스를 보내주세요.';
   if (matched(m)) return `이거랑 비슷한 ㄸㄲ이에요\n${m.title ? m.title + '\n' : ''}${SITE}/r/${m.id}`;
   return `아직 딱 맞는 ㄸㄲ이 없어요. 직접 해보고 된 프롬프트를 딸깍에 올려주세요.\n${SITE}/upload`;
 }
 
-const matched = (m: Match) => !!m.id && m.confidence >= (m.via === 'video' ? 0.7 : 0.85);
+const matched = (m: Match) => !!m.id && m.confidence >= (m.via === 'video' ? 0.75 : 0.85);
 
 // 링크 대신 버튼 카드로 보내는 메시지. 실패하면 replyText로 대신 보냄.
 export function replyCard(m: Match | null, img?: string): object | null {
-  if (!m || !m.ai) return null;
+  if (!m || !m.ai || m.output === 'none') return null;
   if (matched(m))
     return {
       attachment: {
