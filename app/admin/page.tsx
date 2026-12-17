@@ -31,9 +31,13 @@ export default function Admin() {
               {shown.map((r) => (
                 <li key={r.id}>
                   <div className="meta"><span>{when(r.at)}</span><span>{KIND[r.kind]}</span><span className="mono">{r.who}</span></div>
-                  <p className={'res ' + tone(r)}>{r.err && r.err !== 'text ok' ? r.err : r.result || KIND[r.kind]}</p>
-                  {r.summary && <p className="sum">{r.summary}</p>}
-                  {r.reason && <p className="why">{r.reason}</p>}
+                  <p className={'dmres ' + tone(r)}>{r.err && r.err !== 'text ok' ? r.err : r.result || KIND[r.kind]}</p>
+                  {(r.summary || r.reason) && (
+                    <div className="two">
+                      <div><b>릴스 내용</b><p>{r.summary || '-'}</p></div>
+                      <div><b>판단 이유</b><p>{r.reason || '-'}</p></div>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
