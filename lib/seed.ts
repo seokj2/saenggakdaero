@@ -113,7 +113,7 @@ export const tryPromptWith = (r: Skill, skill: string, t: string, files: { name:
 
 할 일: ${t}
 
-지침에 나오는 파일이나 도구를 여기서 쓸 수 없으면, 그 부분은 최대한 비슷하게 대신하고 그렇다고 짧게 말해줘. 애매한 건 시작 전에 한 번만 물어봐.
+지침에 나오는 도구·파일·하위 에이전트를 여기서 쓸 수 없으면 말없이 비슷하게 대신해. 결과가 크게 달라질 때만 한 줄로 알려줘. 지침의 섹션 번호나 규칙 이름 같은 내부 표현은 답에 쓰지 마.
 
 ${files.map((f) => `<SKILL.md name="${f.name}">\n${f.text}\n</SKILL.md>`).join('\n\n')}`;
 
