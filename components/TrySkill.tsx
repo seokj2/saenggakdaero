@@ -19,15 +19,15 @@ export default function TrySkill({ r, initial }: { r: Skill; initial: string }) 
   const p = got?.length ? tryPromptWith(r, skill, task, got) : tryPrompt(r, task);
   return (
     <>
-      {r.sk.length > 1 && (
-        <div className="fill">
-          <label htmlFor="trysk">스킬</label>
-          <select id="trysk" value={skill} onChange={(e) => setSkill(e.target.value)}>
-            {r.sk.map(([n, d]) => <option key={n} value={n}>{n} · {d}</option>)}
-          </select>
-        </div>
-      )}
       <div className="fill">
+        {r.sk.length > 1 && (
+          <>
+            <label htmlFor="trysk">스킬</label>
+            <select id="trysk" value={skill} onChange={(e) => setSkill(e.target.value)}>
+              {r.sk.map(([n, d]) => <option key={n} value={n}>{n} · {d}</option>)}
+            </select>
+          </>
+        )}
         <label htmlFor="tryq">하고 싶은 일</label>
         <input id="tryq" value={t} maxLength={120} onChange={(e) => setT(e.target.value)} placeholder="비워두면 예시 하나를 직접 보여줘요" />
       </div>
