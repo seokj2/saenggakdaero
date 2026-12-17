@@ -50,7 +50,7 @@ const USER_SIM = (deep: Deep, talk: Round['talk']) => `너는 인스타에서 �
 지금까지 대화:
 ${talk.map((t) => (t.who === 'ai' ? 'Claude: ' : '나: ') + t.text).join('\n\n').slice(-6000)}
 
-Claude의 마지막 말에 사용자로서 짧게 답해. 정보를 물으면 그럴듯하게 답하고, 사람이 할 단계를 시키면 "다 했어요" 하고 그 화면에서 본 걸 한 줄로 말해. 막히면 막혔다고 말해. 답만 써.`;
+Claude의 마지막 말에 사용자로서 짧게 답해. 사진이나 파일을 올려야 하면 실제로 올린 것처럼 "[첨부한 사진: 무엇이 보이는지 구체적으로]" 형식으로 써. 정보를 물으면 그럴듯하게 답하고, 사람이 할 단계를 시키면 "다 했어요" 하고 그 화면에서 본 걸 한 줄로 말해. 막히면 막혔다고 말해. 답만 써.`;
 
 const JUDGE = (deep: Deep, prompt: string, talk: Round['talk']) => `${RULES}
 
@@ -65,6 +65,7 @@ ${prompt}
 이 프롬프트를 claude.ai에 붙여넣고 초보 사용자가 따라 한 대화:
 ${talk.map((t) => (t.who === 'ai' ? '[Claude]\n' : '[사용자]\n') + t.text).join('\n\n').slice(0, 20000)}
 
+참고: 이건 시뮬레이션이라 사용자의 "[첨부한 사진: ...]"은 실제로 첨부된 사진으로 보고, 첨부 자체가 안 된 것처럼 판단하지 마.
 엄격하게 평가해. 기준: 이 대화대로 가면 사용자가 릴스의 결과에 실제로 도달하는가, 사실(도구·메뉴·가격)이 맞는가, 초보가 막힐 곳이 없는가, 사람이 할 일이 분명한가, 과장·빠진 부분을 짚었는가, 군더더기가 없는가.
 JSON으로만 답해: {"score": 0~100, "problems": ["고쳐야 할 점, 구체적으로"], "good": ["유지할 점"]}`;
 
@@ -121,7 +122,12 @@ async function claudeChat(messages: { role: 'user' | 'assistant'; content: strin
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 3000, messages }),
+    // claude.ai 처럼 웹 검색 가능, [첨부한 사진: …] 은 실제 첨부로 취급
+    body: JSON.stringify({
+      model: 'claude-sonnet-5-5', max_tokens: 3000, messages,
+      system: '사용자 메시지 안의 "[첨부한 사진: …]"은 사용자가 실제로 첨부한 이미지이고, 괄호 안 설명이 그 이미지에 보이는 내용이다. 이미지를 본 것처럼 그대로 진행해.',
+      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }],
+    }),
     cache: 'no-store',
   });
   const j = (await r.json().catch(() => null)) as { content?: { type: string; text?: string }[] } | null;
