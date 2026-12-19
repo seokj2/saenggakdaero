@@ -219,13 +219,14 @@ export async function POST(req: Request) {
   }
   const msgs = (body.entry || []).flatMap((e) => e.messaging || []);
   after(async () => {
-    for (const m of msgs)
-      await handle(m).catch(async (e) => {
+    // 여러 릴스가 한 번에 오면 하나씩 하다 시간 초과로 뒤엣것들이 답장을 못 받으므로 동시에 처리
+    await Promise.all(msgs.map((m) =>
+      handle(m).catch(async (e) => {
         console.error('ig handle failed', e);
         // 분석 중 오류가 나도 아무 답이 없으면 안 되니 짧게라도 답장
         if (m.sender?.id && !m.message?.is_echo && m.message?.attachments?.length)
           await send(m.sender.id, '지금은 분석이 잠깐 안 돼요. 조금 뒤에 다시 보내주세요.', m.recipient?.id).catch(() => {});
-      });
+      })));
     await fillMissing(3).catch(() => {}); // 새로 올라온 ㄸㄲ 설명 채우기
   });
   return NextResponse.json({ ok: true });
