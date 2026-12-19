@@ -87,6 +87,11 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
               <div className="gs"><div className="gh"><span className="no mono">2</span>질문에 답하고 스토리보드가 나오면</div>
                 <div className="gb"><pre className="p">{x.p2}</pre><AiButtons p={x.p2} ai={[]} rid={x.id} /></div></div>
             </>
+          ) : x.go ? (
+            <>
+              <div className="acts" style={{ marginTop: 12 }}><Link className="btn" href={x.go}>이걸로 해보기</Link></div>
+              {x.fnote && <p className="note" dangerouslySetInnerHTML={{ __html: x.fnote }} />}
+            </>
           ) : (
             <>
               <div style={{ marginTop: 12 }}><AiButtons p={x.prompt} ai={x.ai} rid={x.id} higgsRef={higgsRef} /></div>
