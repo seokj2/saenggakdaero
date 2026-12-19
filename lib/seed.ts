@@ -34,6 +34,8 @@ export type Recipe = {
   sgpt?: number;
   p2?: string;
   example?: string;
+  /** 직접 해보는 곳 (스킬 페이지 등) */
+  go?: string;
 };
 
 export type Skill = {
@@ -51,6 +53,8 @@ export type Skill = {
   kw: string;
   /** 결과물 종류: 화면 이미지 영상 글 대화 자동화 */
   out?: string;
+  /** Claude Code에 붙여넣어 설치부터 실행까지 맡기는 프롬프트 */
+  agent?: string;
 };
 
 export type Tool = { id: string; n: string; j: string; w: string; pay: string; s: string; first: string };
@@ -59,7 +63,7 @@ export type Creator = { handle: string; name: string; skill: string; bio: string
 type SeedRecipe = {
   id: string; t: string; c: string; author: string; medias?: Media[]; p?: string; ai?: string[]; photo?: boolean;
   skills?: string[]; new?: number; prep?: Prep[]; fill?: Fill[]; base?: string; stitle?: string; fnote?: string;
-  steps?: Step[]; sopen?: number; sgpt?: number; p2?: string; in?: string;
+  steps?: Step[]; sopen?: number; sgpt?: number; p2?: string; in?: string; orig?: number; go?: string;
 };
 
 export const SKILLS: Skill[] = seed.skills as unknown as Skill[];
@@ -77,7 +81,7 @@ export const OFFICIAL: Recipe[] = (seed.recipes as unknown as SeedRecipe[]).map(
   prompt: r.p || '',
   ai: r.ai && r.ai.length ? r.ai : ['gpt', 'claude'],
   needsPhoto: !!r.photo,
-  firstIsOriginal: false,
+  firstIsOriginal: !!r.orig,
   skills: r.skills || [],
   isNew: false,
   createdAt: 1765500000000 - i * 1000,
@@ -92,6 +96,7 @@ export const OFFICIAL: Recipe[] = (seed.recipes as unknown as SeedRecipe[]).map(
   sgpt: r.sgpt,
   p2: r.p2,
   example: r.in,
+  go: r.go,
 }));
 
 export const CATS = ['전체', '사진', '영상', '자동화', '스킬 소개'];
