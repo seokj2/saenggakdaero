@@ -8,7 +8,7 @@ import { getRecipe } from '@/lib/db';
 import { fillMissing } from '@/lib/outcomes';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 const PER_USER_DAY = 5;
 // 운영자·테스트 계정은 하루 한도 없음 (인스타 사용자 ID, 쉼표로 구분)
@@ -174,7 +174,8 @@ async function handle(m: Msg) {
     if ((all ?? 0) >= ALL_DAY) return send(from, '오늘 요청이 많아서 잠깐 쉬어요. 내일 다시 보내주세요.', me);
   }
   const fresh = !result;
-  if (fresh) result = await matchReel(caption, reel.payload?.url);
+  // 오래 걸려서 함수가 끊기면 답장이 안 나가므로, 200초 넘으면 실패로 보고 답장
+  if (fresh) result = await Promise.race([matchReel(caption, reel.payload?.url), new Promise<null>((r) => setTimeout(() => r(null), 200e3))]);
   if (fresh && !result) console.error('ig analyze failed', reelId, lastError, 'url:', !!reel.payload?.url, 'caption:', caption.length);
   if (sb) {
     if (fresh && result && reelId) await sb.from('ig_reels').upsert({ reel_id: reelId, caption: caption.slice(0, 2000), result });
@@ -218,7 +219,13 @@ export async function POST(req: Request) {
   }
   const msgs = (body.entry || []).flatMap((e) => e.messaging || []);
   after(async () => {
-    for (const m of msgs) await handle(m).catch(() => {});
+    for (const m of msgs)
+      await handle(m).catch(async (e) => {
+        console.error('ig handle failed', e);
+        // 분석 중 오류가 나도 아무 답이 없으면 안 되니 짧게라도 답장
+        if (m.sender?.id && !m.message?.is_echo && m.message?.attachments?.length)
+          await send(m.sender.id, '지금은 분석이 잠깐 안 돼요. 조금 뒤에 다시 보내주세요.', m.recipient?.id).catch(() => {});
+      });
     await fillMissing(3).catch(() => {}); // 새로 올라온 ㄸㄲ 설명 채우기
   });
   return NextResponse.json({ ok: true });
