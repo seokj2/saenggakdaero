@@ -90,7 +90,7 @@ const PICK_SKILL = (SKILLS: Skill[], names: string[], what: string) => `AI 스�
 
 아래 딸깍 스킬 목록에서 릴스가 소개한 것과 "같은 스킬"을 골라. 최대 3개.
 - 이름(저장소 이름, 들어있는 스킬 이름)이 같거나 분명히 같은 도구일 때만 골라.
-- 이름이 안 나왔으면 하는 일이 거의 똑같을 때만, 확신이 높을 때 1개만.
+- 이름이 안 나왔으면 고르지 마. 하는 일만 비슷한 건 다른 스킬이야.
 - 없으면 빈 배열. 억지로 고르지 마.
 
 스킬 목록:
@@ -152,7 +152,14 @@ export async function matchReel(caption: string, videoUrl?: string): Promise<Mat
       const p = await gemini([{ text: PICK_SKILL(SKILLS, names, String(seen.skill_what || base.summary)) }]);
       if (!p) return null;
       const ids = (Array.isArray(p.ids) ? p.ids : []).map(String);
-      const skills = SKILLS.filter((k) => ids.includes(k.id)).slice(0, 3).map((k) => ({ id: k.id, r: k.r, ko: k.ko }));
+      // 이름이 실제로 겹치는 스킬만 남김 (하는 일만 비슷한 걸 억지로 고르는 것 방지)
+      const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
+      const said = names.map(norm).filter((s) => s.length >= 3);
+      const same = (k: Skill) => {
+        const own = [k.r, k.r.split('/')[1], ...k.sk.map((x) => x[0])].map(norm).filter((s) => s.length >= 3);
+        return said.some((s) => own.some((o) => o === s || (o.length >= 5 && s.includes(o)) || (s.length >= 5 && o.includes(s))));
+      };
+      const skills = SKILLS.filter((k) => ids.includes(k.id) && same(k)).slice(0, 3).map((k) => ({ id: k.id, r: k.r, ko: k.ko }));
       return { ...base, ai: true, skillIntro: true, skills, reason: String(p.reason || '').slice(0, 300) };
     }
     if (!base.ai || output === 'none' || !shows) return { ...base, reason: '결과물이 나오지 않는 릴스' };
