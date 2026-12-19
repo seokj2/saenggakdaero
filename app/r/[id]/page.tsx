@@ -80,7 +80,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
             </>
           ) : (
             <>
-              <h3>{x.p2 ? '순서대로 보내세요' : '이렇게 보내세요'}</h3>
+              <h3>{x.p2 ? '순서대로 보내세요' : '이거 하나만 보내세요'}</h3>
               {(x.p2 ? [['기획 프롬프트 보내기', x.prompt, x.ai], ['질문에 답하고 스토리보드가 나오면', x.p2, []]] as [string, string, string[]][]
                 : [[x.ai.includes('code') ? 'Claude Code에 붙여넣기' : '프롬프트 보내기', x.prompt, x.ai]] as [string, string, string[]][]).map(([h, pr, ai], i) => (
                 <div className="gs" key={i}>

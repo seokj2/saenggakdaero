@@ -35,7 +35,7 @@ export function AiButtons({ p, ai, rid, higgsRef }: { p: string; ai: string[]; r
             복사하고 Higgsfield 열기{higgsRef && <span className="badge-ref">추천 링크 포함</span>}
           </a>
         )}
-        <button type="button" onClick={() => { open(); copyText(p); say(ai.includes('code') ? '복사했어요. Claude 앱 Code 탭에 붙여넣으세요' : '복사했어요'); }}>{ai.includes('code') ? '프롬프트 복사' : '복사'}</button>
+        <button type="button" className={ai.some((a) => a !== 'code') ? undefined : 'btn'} onClick={() => { open(); copyText(p); say(ai.includes('code') ? '복사했어요. Claude 앱 Code 탭에 붙여넣으세요' : '복사했어요'); }}>{ai.includes('code') ? '프롬프트 복사' : '복사'}</button>
       </div>
       {msg && <p className="note ok">{msg}</p>}
     </>
