@@ -53,7 +53,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           <h1>{x.title}</h1>
           {ddk > 0 && <div className="ddkline"><b>{ddk.toLocaleString()}</b> 딸깍</div>}
           <OwnerStats rid={x.id} authorId={x.authorId} official={x.official} tries={tries.length} />
-          {skills.map((s) => <Link key={s!.id} className="skchip" href={'/skills/' + s!.id}>쓰는 스킬 · {s!.r.split('/')[1]}</Link>)}
+          {skills.map((s) => <Link key={s!.id} className="skchip" href={'/skills/' + s!.id}>{s!.sk.length ? '/' + (s!.sk.length === 1 ? s!.sk[0][0] : s!.r.split('/')[1]) : s!.r.split('/')[1]}</Link>)}
           <div id="try" /><TryScroll />
 
           {x.prep && (
