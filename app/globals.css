@@ -122,6 +122,7 @@ table.tb td{border-bottom:1px dotted var(--bd);padding:7px 8px;vertical-align:to
 .gs .gh{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--bar1);font-weight:800;font-size:14px}
 .gs .gh .no{display:inline-grid;place-items:center;width:22px;height:22px;background:var(--key);color:var(--on);font-size:12px}
 .gs .gb{padding:8px 10px 10px;font-size:13px}
+.gs .gb pre.p{max-height:340px;overflow:auto}
 .lk{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-weight:700}
 .bchips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;margin-bottom:8px}
 .bchips button{min-height:26px;padding:1px 8px;font-size:12px;background:var(--hl);border-color:var(--key);color:var(--key)}

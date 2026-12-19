@@ -78,27 +78,22 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
               <FillSteps x={x} />
               {x.fnote && <p className="note" dangerouslySetInnerHTML={{ __html: x.fnote }} />}
             </>
-          ) : x.p2 ? (
-            <>
-              <h3>순서대로 보내세요</h3>
-              <div className="gs"><div className="gh"><span className="no mono">1</span>기획 프롬프트 보내기</div>
-                <div className="gb"><AiButtons p={x.prompt} ai={x.ai} rid={x.id} />
-                  <details className="pd"><summary>프롬프트 보기</summary><pre className="p">{x.prompt}</pre></details></div></div>
-              <div className="gs"><div className="gh"><span className="no mono">2</span>질문에 답하고 스토리보드가 나오면</div>
-                <div className="gb"><pre className="p">{x.p2}</pre><AiButtons p={x.p2} ai={[]} rid={x.id} /></div></div>
-            </>
-          ) : x.go ? (
-            <>
-              <div className="acts" style={{ marginTop: 12 }}><Link className="btn" href={x.go}>이걸로 해보기</Link></div>
-              {x.fnote && <p className="note" dangerouslySetInnerHTML={{ __html: x.fnote }} />}
-            </>
           ) : (
             <>
-              <div style={{ marginTop: 12 }}><AiButtons p={x.prompt} ai={x.ai} rid={x.id} higgsRef={higgsRef} /></div>
+              <h3>{x.p2 ? '순서대로 보내세요' : '이렇게 보내세요'}</h3>
+              {(x.p2 ? [['기획 프롬프트 보내기', x.prompt, x.ai], ['질문에 답하고 스토리보드가 나오면', x.p2, []]] as [string, string, string[]][]
+                : [[x.ai.includes('code') ? 'Claude Code에 붙여넣기' : '프롬프트 보내기', x.prompt, x.ai]] as [string, string, string[]][]).map(([h, pr, ai], i) => (
+                <div className="gs" key={i}>
+                  <div className="gh"><span className="no mono">{i + 1}</span>{h}</div>
+                  <div className="gb">
+                    <pre className="p">{pr}</pre>
+                    <AiButtons p={pr} ai={ai} rid={x.id} higgsRef={i === 0 ? higgsRef : undefined} />
+                    {i === 0 && x.example && <><b style={{ fontSize: 13, display: 'block', marginTop: 8 }}>예시 입력</b><pre className="p">{x.example}</pre></>}
+                  </div>
+                </div>
+              ))}
               {x.needsPhoto && <p className="note">열리면 사진만 첨부해서 보내세요.</p>}
               {x.fnote && <p className="note" dangerouslySetInnerHTML={{ __html: x.fnote }} />}
-              <details className="pd"><summary>프롬프트 보기</summary><pre className="p">{x.prompt}</pre>
-                {x.example && <><b style={{ fontSize: 13 }}>예시 입력</b><pre className="p">{x.example}</pre></>}</details>
             </>
           )}
           {ownRef && !isHiggs(ownRef) && (
