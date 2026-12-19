@@ -147,39 +147,92 @@ export function FollowButton({ target }: { target: string }) {
 type C = { id: number; body: string; created_at: string; profiles: { handle: string; name: string; avatar?: string | null } | null; author: string };
 const ago = (t: string) => { const d = (Date.now() - Date.parse(t)) / 1000; if (d < 60) return '방금'; if (d < 3600) return Math.floor(d / 60) + '분 전'; if (d < 86400) return Math.floor(d / 3600) + '시간 전'; if (d < 604800) return Math.floor(d / 86400) + '일 전'; const D = new Date(t); return `${D.getMonth() + 1}월 ${D.getDate()}일`; };
 
+type T = { id: number; media: { src: string; video?: boolean; cid?: number }; created_at: string; author: string; profiles: C['profiles'] };
+type R = { key: string; at: string; author: string; profiles: C['profiles']; body?: string; cid?: number; media: T[] };
+
 export function Comments({ rid }: { rid: string }) {
   const me = useMe();
-  const [list, setList] = useState<C[]>([]);
+  const [list, setList] = useState<R[]>([]);
   const [t, setT] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const load = () => browserClient()?.from('comments').select('id,body,created_at,author,profiles(handle,name,avatar)').eq('recipe_id', rid).order('created_at')
-    .then(({ data }) => setList((data as unknown as C[]) || []));
+  const load = async () => {
+    const sb = browserClient(); if (!sb) return;
+    const [c, m] = await Promise.all([
+      sb.from('comments').select('id,body,created_at,author,profiles(handle,name,avatar)').eq('recipe_id', rid),
+      sb.from('tries').select('id,media,created_at,author,profiles(handle,name,avatar)').eq('recipe_id', rid),
+    ]);
+    const cs = (c.data as unknown as C[]) || [], ts = (m.data as unknown as T[]) || [];
+    const rows: R[] = cs.map((x) => ({ key: 'c' + x.id, at: x.created_at, author: x.author, profiles: x.profiles, body: x.body, cid: x.id, media: ts.filter((y) => y.media?.cid === x.id) }));
+    ts.filter((y) => !y.media?.cid || !cs.some((x) => x.id === y.media.cid)).forEach((y) => rows.push({ key: 't' + y.id, at: y.created_at, author: y.author, profiles: y.profiles, media: [y] }));
+    setList(rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)));
+  };
   useEffect(() => { load(); }, [rid]); // eslint-disable-line react-hooks/exhaustive-deps
+  const login = () => { location.href = '/login?next=' + encodeURIComponent(location.pathname); };
   return (
     <>
-      <h3>댓글 <span className="mono" style={{ color: 'var(--rk)' }}>{list.length}</span></h3>
-      {list.length ? list.map((c) => (
-        <div className="cm" key={c.id}>
-          <Link href={'/u/' + (c.profiles?.handle || '')}><Avatar k={c.profiles?.handle || ''} name={c.profiles?.name || '?'} src={c.profiles?.avatar} /></Link>
-          <div>
-            <Link className="cn" href={'/u/' + (c.profiles?.handle || '')}>{c.profiles?.name || '회원'}</Link> <span className="ct">{ago(c.created_at)}</span>
-            {me && me.id === c.author && <button className="cdel" onClick={async () => { await browserClient()?.from('comments').delete().eq('id', c.id); load(); }}>삭제</button>}
-            <p>{c.body}</p>
-          </div>
-        </div>
-      )) : <p className="note" style={{ margin: '0 0 8px' }}>첫 댓글을 남겨보세요.</p>}
-      <form className="cmf" onSubmit={async (e) => {
+      <h3>해본 후기 <span className="mono" style={{ color: 'var(--rk)' }}>{list.length}</span></h3>
+      <form className="rvf" onSubmit={async (e) => {
         e.preventDefault();
-        if (!t.trim()) return;
-        if (!me || !me.handle) { location.href = '/login?next=' + encodeURIComponent(location.pathname); return; }
-        const { error } = await browserClient()!.from('comments').insert({ recipe_id: rid, author: me.id, body: t.trim().slice(0, 300) });
-        if (error) setErr('댓글을 올리지 못했어요. 다시 시도해 주세요.'); else { setT(''); setErr(''); load(); }
+        const body = t.trim();
+        if (!body && !file) return;
+        if (!me || !me.handle) return login();
+        const sb = browserClient()!;
+        setBusy(true); setErr('');
+        try {
+          let cid: number | undefined;
+          if (body) {
+            const { data, error } = await sb.from('comments').insert({ recipe_id: rid, author: me.id, body: body.slice(0, 300) }).select('id').single();
+            if (error) throw error;
+            cid = data.id;
+          }
+          if (file) {
+            const src = await uploadFile(me.id, file);
+            const { error } = await sb.from('tries').insert({ recipe_id: rid, author: me.id, media: { src, video: file.type.startsWith('video'), ...(cid ? { cid } : {}) } });
+            if (error) throw error;
+          }
+          setT(''); setFile(null); load();
+        } catch { setErr('올리지 못했어요. 다시 시도해 주세요.'); }
+        setBusy(false);
       }}>
-        <label htmlFor="cmt" style={{ position: 'absolute', left: -9999 }}>댓글</label>
-        <input id="cmt" value={t} onChange={(e) => setT(e.target.value)} maxLength={300} placeholder="댓글 달기" autoComplete="off" />
-        <button type="submit" className="btn">등록</button>
+        <label htmlFor="cmt" style={{ position: 'absolute', left: -9999 }}>후기</label>
+        <textarea id="cmt" value={t} onChange={(e) => setT(e.target.value)} maxLength={300} rows={2} placeholder="해봤으면 결과랑 같이 남겨주세요" />
+        <div className="rvbar">
+          <label className="rvatt">
+            <input type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" onChange={(e) => {
+              const f = e.target.files?.[0]; e.target.value = '';
+              if (!f) return;
+              if (!me || !me.handle) return login();
+              if (!MEDIA_OK.test(f.type)) { setErr('사진이나 영상만 올릴 수 있어요.'); return; }
+              if (f.size > 32 * 1024 * 1024) { setErr('32MB 이하로 올려주세요.'); return; }
+              setErr(''); setFile(f);
+            }} />
+            {file ? <span className="rvfn">{file.name}</span> : '사진·영상'}
+          </label>
+          {file && <button type="button" className="cdel" onClick={() => setFile(null)}>빼기</button>}
+          <button type="submit" className="btn" disabled={busy} style={{ marginLeft: 'auto' }}>{busy ? '올리는 중…' : '올리기'}</button>
+        </div>
       </form>
       {err && <p className="note err">{err}</p>}
+      {list.map((r) => (
+        <div className="cm" key={r.key}>
+          <Link href={'/u/' + (r.profiles?.handle || '')}><Avatar k={r.profiles?.handle || ''} name={r.profiles?.name || '?'} src={r.profiles?.avatar} /></Link>
+          <div style={{ minWidth: 0 }}>
+            <Link className="cn" href={'/u/' + (r.profiles?.handle || '')}>{r.profiles?.name || '회원'}</Link> <span className="ct">{ago(r.at)}</span>
+            {me && me.id === r.author && <button className="cdel" onClick={async () => {
+              const sb = browserClient(); if (!sb) return;
+              if (r.cid) await sb.from('comments').delete().eq('id', r.cid);
+              if (r.media.length) await sb.from('tries').delete().in('id', r.media.map((y) => y.id));
+              load();
+            }}>삭제</button>}
+            {r.body && <p>{r.body}</p>}
+            {!!r.media.length && <div className="rvm">{r.media.map((y) => y.media.video
+              ? <video key={y.id} src={y.media.src} controls playsInline preload="metadata" />
+              : <a key={y.id} href={y.media.src} target="_blank" rel="noopener"><img src={y.media.src} alt="" loading="lazy" /></a>)}</div>}
+          </div>
+        </div>
+      ))}
     </>
   );
 }
@@ -195,32 +248,6 @@ export async function uploadFile(uid: string, f: File) {
 }
 
 export const MEDIA_OK = /^(image\/(png|jpeg|webp|gif)|video\/(mp4|webm))$/;
-
-export function TryUpload({ rid, count }: { rid: string; count: number }) {
-  const me = useMe();
-  const [msg, setMsg] = useState('');
-  return (
-    <>
-      <h3>인증</h3>
-      <label className="btn" style={{ cursor: 'pointer' }}>
-        <input type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" onChange={async (e) => {
-          const f = e.target.files?.[0]; e.target.value = '';
-          if (!f) return;
-          if (!me || !me.handle) { location.href = '/login?next=' + encodeURIComponent(location.pathname); return; }
-          if (!MEDIA_OK.test(f.type)) { setMsg('사진이나 영상만 올릴 수 있어요.'); return; }
-          if (f.size > 32 * 1024 * 1024) { setMsg('32MB 이하로 올려주세요.'); return; }
-          try {
-            setMsg('올리는 중…');
-            const src = await uploadFile(me.id, f);
-            await browserClient()!.from('tries').insert({ recipe_id: rid, author: me.id, media: { src, video: f.type.startsWith('video') } });
-            setMsg('올렸어요! 새로고침하면 맨 위 결과물에 같이 보여요.');
-          } catch { setMsg('올리지 못했어요. 다시 시도해 주세요.'); }
-        }} />
-        내 결과 올리기
-      </label> <span className="note">{msg}</span>
-    </>
-  );
-}
 
 export function DeleteRecipe({ rid, authorId }: { rid: string; authorId?: string }) {
   const me = useMe();

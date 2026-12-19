@@ -7,7 +7,7 @@ import { serverClient } from '@/lib/supabase';
 import { type Media } from '@/lib/seed';
 import { allSkills } from '@/lib/skills';
 import { Avatar } from '@/components/Avatar';
-import { AiButtons, Carousel, Comments, DeleteRecipe, FillSteps, FollowButton, OwnerMediaLink, OwnerStats, Report, TryUpload, Viewed } from '@/components/RecipeParts';
+import { AiButtons, Carousel, Comments, DeleteRecipe, FillSteps, FollowButton, OwnerMediaLink, OwnerStats, Report, Viewed } from '@/components/RecipeParts';
 import Copy from '@/components/Copy';
 
 export const dynamic = 'force-dynamic';
@@ -116,7 +116,6 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
             </>
           )}
           <OwnerMediaLink rid={x.id} authorId={x.authorId} empty={!x.medias.length} />
-          <TryUpload rid={x.id} count={tries.length} />
           <Comments rid={x.id} />
           <Report target={x.id} />
           <DeleteRecipe rid={x.id} authorId={x.authorId} />
